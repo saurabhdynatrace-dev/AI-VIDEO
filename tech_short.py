@@ -48,7 +48,7 @@ def key(name, ask, required=False):
 
 NVIDIA_KEY = key("NVIDIA_KEY", "Paste your NVIDIA API key (nvapi-...): ", required=True)
 CF_TOKEN = key("CF_TOKEN", "Paste your Cloudflare token (backup AI) or press Enter to skip: ")
-CF_ID = "31fdd1f22c348a91b6da9d4a4e9c3b64"
+CF_ID = os.environ.get("CF_ACCOUNT_ID", "").strip() or "31fdd1f22c348a91b6da9d4a4e9c3b64"   # your Cloudflare Account ID (secret CF_ACCOUNT_ID)
 NV_MODELS = ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-lightning-30b-a3b", "nvidia/nemotron-3.5-super-vl-120b-a12b"]
 CF_MODELS = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast"]
 
@@ -278,12 +278,13 @@ def caption_png(words, hi, path):
     layer.save(path)
 
 # ---------------- 3. VOICE (Edge, same as the Kidzivora pipeline) ----------------
-async def _tts(text, out):
+async def _tts(text, out, voice=None):
     import edge_tts
+    voice = voice or VOICE
     try:
-        com = edge_tts.Communicate(text, VOICE, rate=VOICE_RATE, boundary="WordBoundary")
+        com = edge_tts.Communicate(text, voice, rate=VOICE_RATE, boundary="WordBoundary")
     except TypeError:
-        com = edge_tts.Communicate(text, VOICE, rate=VOICE_RATE)
+        com = edge_tts.Communicate(text, voice, rate=VOICE_RATE)
     words = []
     with open(out, "wb") as f:
         async for ch in com.stream():
@@ -295,8 +296,30 @@ async def _tts(text, out):
     return words
 
 def make_voice(text, out):
-    with ThreadPoolExecutor() as ex:   # thread: Colab already runs an event loop
-        return ex.submit(asyncio.run, _tts(text, out)).result()
+    # Microsoft's free voice sometimes sends no audio (busy server, or a symbol it cannot read):
+    # retry with waits, then with the text cleaned, then with the other English voice, then 1 s of silence
+    clean = re.sub(r"[^\w\s.,!?;:'\"()\-]", " ", text)
+    clean = re.sub(r"\s+", " ", clean).strip() or "..."
+    other = "en-IN-PrabhatNeural" if VOICE != "en-IN-PrabhatNeural" else "en-IN-NeerjaNeural"
+    tries = [(text, None, 0), (text, None, 4), (clean, None, 8), (clean, None, 15), (clean, other, 5)]
+    last = None
+    for n, (t, v, wait) in enumerate(tries, 1):
+        if wait:
+            time.sleep(wait)
+        try:
+            with ThreadPoolExecutor() as ex:   # thread: Colab already runs an event loop
+                words = ex.submit(asyncio.run, _tts(t, out, v)).result()
+            if os.path.exists(out) and os.path.getsize(out) > 1000:
+                if n > 1:
+                    print(f"  voice worked on try {n}" + (" (other voice)" if v else ""))
+                return words
+            raise RuntimeError("empty audio file")
+        except Exception as e:
+            last = e
+            print(f"  voice try {n}/{len(tries)} failed: {str(e)[:100]}")
+    print("  voice failed 5 times -> 1 second of silence for this screen so the video still finishes:", str(last)[:100])
+    run(["ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", "1", "-b:a", "64k", out])
+    return []
 
 def audio_len(p):
     return float(run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", p]).strip())
@@ -388,6 +411,67 @@ def upload_youtube(video, title, description, privacy):
     print(f"uploaded to YouTube ({privacy}): https://youtube.com/shorts/{vid}")
     return vid
 
+# ---------------- 6. LINKEDIN (personal profile, "Share on LinkedIn" app, secret LINKEDIN_TOKEN) ----------------
+LI_VERSIONS = ["202611", "202610", "202609", "202608", "202606", "202604"]   # LinkedIn API versions, newest first
+
+def li_text(t):
+    # LinkedIn post text treats these characters as formatting -> escape them so the text is not cut off
+    return re.sub(r"([\\|{}@\[\]()<>#*_~])", r"\\\1", t)
+
+def linkedin_wanted():
+    mode = os.environ.get("LINKEDIN_POST", "auto").strip().lower()
+    if mode in ("yes", "true", "1"): return True
+    if mode in ("no", "false", "0"): return False
+    ist_hour = (time.gmtime().tm_hour + 5 + (1 if time.gmtime().tm_min >= 30 else 0)) % 24   # India time (UTC+5:30)
+    return 7 <= ist_hour <= 9                                                                   # auto: only the 8 AM Short
+
+def post_linkedin(video, nar, title):
+    tok = os.environ.get("LINKEDIN_TOKEN", "").strip()
+    if not tok:
+        print("LINKEDIN_TOKEN missing -> not posting to LinkedIn"); return None
+    auth = {"Authorization": f"Bearer {tok}"}
+    me = requests.get("https://api.linkedin.com/v2/userinfo", headers=auth, timeout=30)
+    if me.status_code == 401:
+        print("LinkedIn token expired -> make a new one (Developer portal -> OAuth 2.0 tools) and update the LINKEDIN_TOKEN secret"); return None
+    me.raise_for_status()
+    author = "urn:li:person:" + me.json()["sub"]
+    data = open(video, "rb").read()
+    last = None
+    for ver in LI_VERSIONS:
+        h = {**auth, "LinkedIn-Version": ver, "X-Restli-Protocol-Version": "2.0.0", "Content-Type": "application/json"}
+        r = requests.post("https://api.linkedin.com/rest/videos?action=initializeUpload", headers=h, timeout=60, json={
+            "initializeUploadRequest": {"owner": author, "fileSizeBytes": len(data), "uploadCaptions": False, "uploadThumbnail": False}})
+        if r.status_code in (400, 426) and "version" in r.text.lower():
+            last = r.text[:150]; continue           # this API version is not active (any more) -> try the next one
+        r.raise_for_status()
+        v = r.json()["value"]
+        etags = []
+        for part in v["uploadInstructions"]:   # upload the video in the parts LinkedIn asks for
+            up = requests.put(part["uploadUrl"], data=data[part["firstByte"]: part["lastByte"] + 1], timeout=300,
+                              headers={"Content-Type": "application/octet-stream"})
+            up.raise_for_status()
+            etags.append(up.headers.get("ETag", "").strip('"'))
+        requests.post("https://api.linkedin.com/rest/videos?action=finalizeUpload", headers=h, timeout=60, json={
+            "finalizeUploadRequest": {"video": v["video"], "uploadToken": v.get("uploadToken", ""), "uploadedPartIds": etags}}).raise_for_status()
+        for _ in range(30):                     # wait until LinkedIn has processed the video (max ~5 minutes)
+            st = requests.get("https://api.linkedin.com/rest/videos/" + urllib.parse.quote(v["video"], safe=""), headers=h, timeout=30)
+            status = st.json().get("status", "") if st.ok else ""
+            if status == "AVAILABLE": break
+            if status == "PROCESSING_FAILED": raise RuntimeError("LinkedIn could not process the video")
+            time.sleep(10)
+        text = (li_text(f"{nar['hook']}\n\n{nar['takeaway'].replace('Follow for daily SQL and Python tips', '').strip(' .')}.\n\n"
+                        f"More SQL & Python shorts every day on YouTube: {CHANNEL}\n\n")
+                + " ".join("{hashtag|\\#|%s}" % t for t in ("sql", "python", "dataanalytics", "dataanalyst")))
+        p = requests.post("https://api.linkedin.com/rest/posts", headers=h, timeout=60, json={
+            "author": author, "commentary": text, "visibility": "PUBLIC",
+            "distribution": {"feedDistribution": "MAIN_FEED", "targetEntities": [], "thirdPartyDistributionChannels": []},
+            "content": {"media": {"title": title[:200], "id": v["video"]}},
+            "lifecycleState": "PUBLISHED", "isReshareDisabledByAuthor": False})
+        p.raise_for_status()
+        print(f"posted to LinkedIn: {p.headers.get('x-restli-id', 'ok')}")
+        return p.headers.get("x-restli-id")
+    raise RuntimeError(f"no LinkedIn API version accepted: {last}")
+
 # ---------------- RUN ----------------
 if not TOPIC:
     print("0/4 picking a new topic...")
@@ -452,6 +536,11 @@ if os.environ.get("YT_UPLOAD", "").lower() in ("yes", "true", "1"):
         upload_youtube(final, TITLE, DESC, os.environ.get("YT_PRIVACY", "public") or "public")
     except Exception as e:
         print("YouTube upload failed (video is still saved):", str(e)[:300])
+if linkedin_wanted():
+    try:
+        post_linkedin(final, NAR, EX["title"])
+    except Exception as e:
+        print("LinkedIn post failed (YouTube is not affected):", str(e)[:300])
 try:
     from IPython.display import Video, display
     display(Video(final, embed=True, width=320))
