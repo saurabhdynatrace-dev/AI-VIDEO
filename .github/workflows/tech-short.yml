@@ -63,4 +63,13 @@ jobs:
           TECH_YT_REFRESH_TOKEN: ${{ secrets.TECH_YT_REFRESH_TOKEN }}
           LINKEDIN_TOKEN: ${{ secrets.LINKEDIN_TOKEN }}
           LINKEDIN_POST: ${{ inputs.linkedin || 'auto' }}
-          GH_TOKEN: ${{
+          GH_TOKEN: ${{ github.token }}
+        run: python tech_short.py
+
+      - name: Save the video as a GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "tech-${{ github.run_id }}" short_out/sql_short.mp4 \
+            --title "$(cat short_out/title.txt)" \
+            --notes-file short_out/release_notes.txt
