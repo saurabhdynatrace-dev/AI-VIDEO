@@ -14,6 +14,12 @@ on:
         default: "no"
         type: choice
         options: ["no", "yes"]
+      linkedin:
+        description: "Post to LinkedIn? (auto = only the 8 AM India-time Short)"
+        required: true
+        default: "auto"
+        type: choice
+        options: ["auto", "yes", "no"]
       yt_privacy:
         description: "YouTube privacy"
         required: true
@@ -48,19 +54,13 @@ jobs:
         env:
           NVIDIA_KEY: ${{ secrets.NVIDIA_KEY }}
           CF_TOKEN: ${{ secrets.CF_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           TOPIC: ${{ inputs.topic }}
           YT_UPLOAD: ${{ inputs.youtube || 'no' }}
           YT_PRIVACY: ${{ inputs.yt_privacy || 'public' }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           TECH_YT_REFRESH_TOKEN: ${{ secrets.TECH_YT_REFRESH_TOKEN }}
-          GH_TOKEN: ${{ github.token }}
-        run: python tech_short.py
-
-      - name: Save the video as a GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "tech-${{ github.run_id }}" short_out/sql_short.mp4 \
-            --title "$(cat short_out/title.txt)" \
-            --notes-file short_out/release_notes.txt
+          LINKEDIN_TOKEN: ${{ secrets.LINKEDIN_TOKEN }}
+          LINKEDIN_POST: ${{ inputs.linkedin || 'auto' }}
+          GH_TOKEN: ${{
