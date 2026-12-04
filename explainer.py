@@ -214,7 +214,8 @@ def make_voices(spec):
     from kokoro_onnx import Kokoro
     tts = Kokoro(os.path.join(HERE, "kokoro-v1.0.onnx"), os.path.join(HERE, "voices-v1.0.bin"))
     items = [("intro", spec.get("intro_say") or spec.get("hook_line") or spec["title"])] + \
-            [(f"s{i}", s["say"]) for i, s in enumerate(spec["steps"])]
+            [(f"s{i}", s["say"]) for i, s in enumerate(spec["steps"])] + \
+            [("outro", "Subscribe to Learn and Implement by Saurabh, for a new tech explainer every day!")]
     voice = {}
     for k, text in items:
         text = re.sub(r"[{}<>/\\|_*#`]", " ", text)
@@ -342,6 +343,7 @@ VOICE = make_voices(SPEC)
 
 print("3/4 drawing the animation (Manim)...")
 work = os.path.abspath(OUT)
+SPEC["channel"] = CHANNEL
 json.dump(SPEC, open(f"{work}/spec.json", "w", encoding="utf-8"), ensure_ascii=False)
 json.dump(VOICE, open(f"{work}/voice.json", "w", encoding="utf-8"))
 p = subprocess.run(["manim", "-qh", "--disable_caching", "--media_dir", f"{work}/media", "-o", "anim.mp4",
