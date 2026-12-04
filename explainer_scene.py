@@ -283,6 +283,10 @@ class Explainer(MovingCameraScene):
         track = Rectangle(width=8.6, height=0.08, stroke_width=0, fill_color="#1e293b", fill_opacity=1).move_to([0, 7.7, 0])
         self.bar = Rectangle(width=0.01, height=0.08, stroke_width=0, fill_color="#facc15", fill_opacity=1).align_to(track, LEFT).set_y(7.7)
         self.add(track, self.bar)
+        handle = Text(SPEC.get("channel", "@learnbySaurabhSrivastava"), font=F, weight=BOLD, color="#e2e8f0").scale(0.3)
+        hbg = SurroundingRectangle(handle, color="#ef4444", stroke_width=2, fill_color="#0b1020", fill_opacity=0.85, buff=0.1, corner_radius=0.12)
+        dot = Dot(radius=0.06, color="#ef4444").next_to(hbg, LEFT, 0.08)
+        self.add(VGroup(dot, hbg, handle).move_to([0, 7.4, 0]).set_z_index(30))
 
         # teacher walks in, hook title bounces in
         self.add(self.teacher); self.teacher.shift(LEFT * 3); self.teacher.base_y = None
@@ -320,8 +324,37 @@ class Explainer(MovingCameraScene):
             self.sync()
             if temp and i < len(steps) - 1:
                 self.play(*[FadeOut(t) for t in temp], run_time=0.3)
-        # finish: everything pulses once, short wait
+        # finish: everything pulses once, then the subscribe ending
         if self.shown:
             self.play(*[Indicate(self.actors[k].frame, scale_factor=1.04) for k in self.shown], run_time=0.8)
+        self.say("outro", "Subscribe for more!")
+        self.subscribe_card()
         self.sync()
         self.wait(0.8)
+
+    def subscribe_card(self):
+        fade = Rectangle(width=9, height=9.5, stroke_width=0, fill_color="#0b1020", fill_opacity=0.85).move_to([0, 2.4, 0]).set_z_index(25)
+        name = Text("Learn & Implement", font=F, weight=BOLD, color=WHITE).scale(0.75)
+        by = Text("by Saurabh", font=F, color="#94a3b8").scale(0.5).next_to(name, DOWN, 0.15)
+        handle = Text(SPEC.get("channel", "@learnbySaurabhSrivastava"), font=F, color="#38bdf8").scale(0.4).next_to(by, DOWN, 0.15)
+        btn = RoundedRectangle(corner_radius=0.35, width=4.2, height=1.0, fill_color="#ef4444", fill_opacity=1, stroke_width=0)
+        btxt = Text("SUBSCRIBE", font=F, weight=BOLD, color=WHITE).scale(0.6).move_to(btn)
+        button = VGroup(btn, btxt).next_to(handle, DOWN, 0.5)
+        bell = VGroup(Arc(radius=0.22, start_angle=0, angle=PI, stroke_color="#facc15", stroke_width=6),
+                      Line([-0.22, 0, 0], [-0.22, -0.2, 0], stroke_color="#facc15", stroke_width=6),
+                      Line([0.22, 0, 0], [0.22, -0.2, 0], stroke_color="#facc15", stroke_width=6),
+                      Line([-0.3, -0.22, 0], [0.3, -0.22, 0], stroke_color="#facc15", stroke_width=6),
+                      Dot([0, -0.32, 0], radius=0.07, color="#facc15")).next_to(button, RIGHT, 0.3)
+        card = VGroup(name, by, handle, button, bell).move_to([0, 2.6, 0]).set_z_index(26)
+        self.play(FadeIn(fade), FadeIn(VGroup(name, by, handle), shift=UP * 0.3), run_time=0.5)
+        self.play(GrowFromCenter(button), run_time=0.5, rate_func=rate_functions.ease_out_back)
+        self.point(button)
+        hand = Triangle(fill_color=WHITE, fill_opacity=1, stroke_width=0).scale(0.22).rotate(PI / 6).set_z_index(27)
+        hand.move_to(button.get_center() + DOWN * 1.2 + RIGHT * 1.2)
+        self.play(FadeIn(hand), hand.animate.move_to(button.get_center() + DOWN * 0.15 + RIGHT * 0.3), run_time=0.6)
+        done = VGroup(RoundedRectangle(corner_radius=0.35, width=4.2, height=1.0, fill_color="#475569", fill_opacity=1, stroke_width=0),
+                      Text("SUBSCRIBED", font=F, weight=BOLD, color=WHITE).scale(0.6)).move_to(button).set_z_index(26)
+        done[1].move_to(done[0])
+        self.play(button.animate.scale(0.92), rate_func=there_and_back, run_time=0.25)
+        self.play(Transform(button, done), Flash(button.get_center(), color="#ef4444", line_length=0.4, num_lines=14), run_time=0.4)
+        self.play(FadeIn(bell), Wiggle(bell, rotation_angle=0.25 * PI), FadeOut(hand), run_time=0.8)
