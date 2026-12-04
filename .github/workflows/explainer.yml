@@ -1,0 +1,101 @@
+name: Make explainer short
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "Topic (leave empty = next topic from the list)"
+        required: false
+        default: ""
+        type: string
+      youtube:
+        description: "Upload to YouTube?"
+        required: false
+        default: "yes"
+        type: choice
+        options: ["yes", "no"]
+      linkedin:
+        description: "Post on LinkedIn? (auto = only the 8 AM run)"
+        required: false
+        default: "auto"
+        type: choice
+        options: ["auto", "yes", "no"]
+      yt_privacy:
+        description: "YouTube privacy"
+        required: false
+        default: "public"
+        type: choice
+        options: ["public", "unlisted", "private"]
+  # Timing is done by cron-job.org (POST to this workflow's dispatches URL).
+
+permissions:
+  contents: write
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install system tools (ffmpeg, fonts, drawing libraries)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ffmpeg fonts-dejavu-core fontconfig libpango1.0-dev libcairo2-dev pkg-config
+
+      - name: Install Python packages (Manim + Kokoro voice)
+        run: pip install manim kokoro-onnx soundfile requests
+
+      - name: Cache the voice model
+        id: voicecache
+        uses: actions/cache@v4
+        with:
+          path: |
+            kokoro-v1.0.onnx
+            voices-v1.0.bin
+          key: kokoro-v1.0
+
+      - name: Download the voice model (first run only, ~350 MB)
+        if: steps.voicecache.outputs.cache-hit != 'true'
+        run: |
+          wget -q https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
+          wget -q https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
+
+      - name: Make the explainer short
+        env:
+          NVIDIA_KEY: ${{ secrets.NVIDIA_KEY }}
+          CF_TOKEN: ${{ secrets.CF_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          TOPIC: ${{ inputs.topic }}
+          YT_UPLOAD: ${{ inputs.youtube || 'yes' }}
+          YT_PRIVACY: ${{ inputs.yt_privacy || 'public' }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          TECH_YT_REFRESH_TOKEN: ${{ secrets.TECH_YT_REFRESH_TOKEN }}
+          LINKEDIN_TOKEN: ${{ secrets.LINKEDIN_TOKEN }}
+          LINKEDIN_POST: ${{ inputs.linkedin || 'auto' }}
+          GH_TOKEN: ${{ github.token }}
+        run: python explainer.py
+
+      - name: Save the video as a GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "explain-${{ github.run_id }}" explain_out/explainer.mp4 \
+            --title "$(cat explain_out/title.txt)" \
+            --notes-file explain_out/release_notes.txt
+
+      - name: Upload video (backup)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: explainer
+          path: |
+            explain_out/explainer.mp4
+            explain_out/spec.json
+          if-no-files-found: warn
+          retention-days: 7
