@@ -70,7 +70,16 @@ def run(cmd):
 def parse_json(t):
     t = re.sub(r"<think>[\s\S]*?</think>", "", str(t or ""))
     t = re.sub(r"^```(?:json)?|```$", "", t.strip(), flags=re.M)
-    return json.loads(t[t.find("{"): t.rfind("}") + 1])
+    t = t[t.find("{"): t.rfind("}") + 1]
+    if not t: raise ValueError("empty reply")
+    try:
+        return json.loads(t)
+    except Exception:
+        # small repairs for common AI mistakes: trailing commas, missing commas between items
+        fx = re.sub(r",\s*([}\]])", r"\1", t)
+        fx = re.sub(r'(["}\]0-9el])\s*\n\s*(["{\[])', r"\1,\n\2", fx)
+        fx = re.sub(r"}\s*{", "},{", fx)
+        return json.loads(fx)
 
 
 def ask_ai(prompt, ok):
@@ -79,9 +88,12 @@ def ask_ai(prompt, ok):
         try:
             r = requests.post("https://integrate.api.nvidia.com/v1/chat/completions", timeout=240,
                               headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
-                              json={"model": m, "temperature": 0.5, "max_tokens": 8000, "messages": [{"role": "user", "content": prompt}]})
+                              json={"model": m, "temperature": 0.5, "max_tokens": 16000,
+                                    "messages": [{"role": "system", "content": "detailed thinking off. Reply with valid JSON only."},
+                                                 {"role": "user", "content": prompt}]})
             r.raise_for_status()
-            d = parse_json(r.json()["choices"][0]["message"].get("content") or "")
+            msg = r.json()["choices"][0]["message"]
+            d = parse_json(msg.get("content") or msg.get("reasoning_content") or "")
             err = ok(d)
             if not err:
                 print(f"  AI: {m}"); return d
@@ -147,7 +159,7 @@ def check_spec(d):
     """returns '' if the storyboard is usable, else the problem (sent back to the AI)"""
     try:
         if not d.get("title") or not d.get("chapters"): return "missing title/chapters"
-        if not (4 <= len(d["chapters"]) <= 7): return "use 5 or 6 chapters"
+        if not (3 <= len(d["chapters"]) <= 7): return "use 5 or 6 chapters"
         total_words = len((d.get("intro_say") or "").split()) + len((d.get("recap_say") or "").split())
         for ch in d["chapters"]:
             if not ch.get("name") or not ch.get("steps"): return "every chapter needs name + steps"
@@ -169,19 +181,27 @@ def check_spec(d):
         return f"bad structure: {e}"
 
 
-def make_spec(topic):
-    prompt = f"""You are the script writer of a 6-8 minute animated YouTube video (16:9) explaining: "{topic}".
-Channel: Learn & Implement by Saurabh (tech, data, AI). Audience: students, developers and data analysts in India.
-A friendly cartoon teacher explains while simple animations play. Return ONLY valid JSON in EXACTLY this structure
-(this is a SHORTER example for another topic - make yours for "{topic}", longer and deeper):
-{json.dumps(EXAMPLE, ensure_ascii=False)}
+def check_chapter(ch):
+    try:
+        if not ch.get("name") or not ch.get("steps"): return "chapter needs name + steps"
+        if not (2 <= len(ch["steps"]) <= 6): return "use 3 to 5 steps"
+        acts = ch.get("actors", [])
+        if not (1 <= len(acts) <= 4): return "use 1 to 4 actors"
+        ids = {a.get("id") for a in acts}
+        for a in acts:
+            if a.get("type") not in ACTOR_TYPES: return f"actor type must be one of {ACTOR_TYPES}"
+        for s in ch["steps"]:
+            if not s.get("say") or not s.get("bubble"): return "every step needs say + bubble"
+            for act in s.get("do", []):
+                if "send" in act and (act["send"].get("from") not in ids or act["send"].get("to") not in ids): return "send from/to must be actor ids of this chapter"
+                if "note" in act and act["note"].get("on") not in ids: return "note.on must be an actor id of this chapter"
+                if "highlight" in act and act["highlight"] not in ids: return "highlight must be an actor id of this chapter"
+        return ""
+    except Exception as e:
+        return f"bad structure: {e}"
 
-Rules:
-- 5 or 6 chapters that build like a story: the problem, the core idea, how it works step by step, a real example, pitfalls / best practices.
-- Each chapter: its own "actors" (1 to 4 players; type one of {ACTOR_TYPES}; label max 12 chars, UPPERCASE for systems; sub max 18 chars)
-  and 3 to 5 "steps".
-- "say" = what the teacher SAYS: natural spoken English, 25-45 words, numbers written as words, no symbols like / or {{ }}.
-  Total spoken words of the whole video: 800 to 1100.
+
+ANIM_RULES = f"""- "say" = what the teacher SAYS: natural spoken English, 25-45 words, numbers written as words, no symbols like / or {{ }}.
 - "bubble" = short text on screen, max 7 words.
 - "do" = 1 to 3 animations per step, only these kinds:
   {{"show": [actor ids]}} | {{"send": {{"from": id, "to": id, "label": "max 18 chars", "color": "yellow|blue|green|purple|pink|orange|red"}}}}
@@ -189,18 +209,55 @@ Rules:
   {{"note": {{"on": id, "text": "max 18 chars", "color": "..."}}}} | {{"highlight": id}}
   {{"compare": [{{"label": "max 14 chars", "value": number}}, ...max 4], "unit": "ms|%|GB|users|..."}}  (a bar race - only real, typical numbers)
   {{"list": ["max 4 short items, each max 36 chars"]}} | {{"chips": ["NAME:what it means", "max 4"]}}
-- The first step of each chapter shows its actors. Use "send" for every message or data moving between players.
-- agenda: the chapter names. recap: 4-5 short key points. recap_say: 30-50 words.
-- yt_title: searchable YouTube title, max 80 chars (e.g. "How X Works - Explained Simply"). hook_line: one curiosity question.
-  takeaway: one line summary. tags: 5-8 search tags. hook_word: 1-3 words shown big at the start.
+- actors: 1 to 4 players; type one of {ACTOR_TYPES}; id short lowercase; label max 12 chars (UPPERCASE for systems); sub max 18 chars.
+- The first step shows the actors. Use "send" for every message or data moving between players.
 - Everything must be technically correct. No made-up statistics: use only well-known typical numbers."""
-    last_err = ""
-    for attempt in range(3):
-        p = prompt + (f"\nYour previous answer had this problem, fix it: {last_err}" if last_err else "")
-        d = ask_ai(p, check_spec)
-        last_err = check_spec(d)
-        if not last_err: return d
-    raise RuntimeError(f"storyboard not usable: {last_err}")
+
+
+def make_spec(topic):
+    # step 1: the plan (titles, intro, chapter names, recap) - small JSON, rarely broken
+    plan_example = {k: v for k, v in EXAMPLE.items() if k != "chapters"}
+    plan = ask_ai(f"""You plan a 6-8 minute animated YouTube video (16:9) explaining: "{topic}".
+Channel: Learn & Implement by Saurabh (tech, data, AI). Audience: students, developers and data analysts in India.
+Return ONLY valid JSON with exactly these keys (example for another topic - make yours for "{topic}"):
+{json.dumps(plan_example, ensure_ascii=False)}
+Rules: "agenda" = 5 chapter names that build like a story (the problem, the core idea, how it works step by step,
+a real example, pitfalls / best practices), each max 34 chars. intro_say 30-45 words (hook question first). recap: 5 short points.
+recap_say 30-50 words. yt_title: searchable, max 80 chars, e.g. "How X Works - Explained Simply". tags: 5-8 search tags.
+hook_word: 1-3 words shown big. Everything technically correct.""",
+                  lambda d: "" if d.get("title") and isinstance(d.get("agenda"), list) and len(d["agenda"]) >= 4 else "need title + agenda with 5 chapter names")
+    plan["agenda"] = [str(x) for x in plan["agenda"][:6]]
+    print("  plan:", plan["agenda"])
+    # step 2: each chapter separately (shorter JSON = far fewer AI mistakes)
+    ch_example = EXAMPLE["chapters"][1]
+    chapters = []
+    for i, name in enumerate(plan["agenda"]):
+        before = "; ".join(f"{c['name']}: " + " ".join(s["say"] for s in c["steps"])[:300] for c in chapters[-2:])
+        prompt = f"""You write chapter {i + 1} of {len(plan['agenda'])} of an animated explainer video about "{topic}".
+All chapters: {json.dumps(plan['agenda'], ensure_ascii=False)}
+This chapter: "{name}". Earlier chapters (do not repeat them): {before or "(this is the first chapter)"}
+Return ONLY valid JSON like this example (for another topic):
+{json.dumps(ch_example, ensure_ascii=False)}
+Rules:
+- "name" = "{name}". 3 to 5 steps. Total spoken words in this chapter: 140-200.
+{ANIM_RULES}"""
+        last = ""
+        for attempt in range(3):
+            try:
+                ch = ask_ai(prompt + (f"\nYour previous answer had this problem, fix it: {last}" if last else ""), check_chapter)
+                ch["name"] = name
+                chapters.append(ch); break
+            except Exception as e:
+                last = str(e)[:200]; print(f"  chapter {i + 1} try {attempt + 1} failed: {last}")
+        else:
+            print(f"  chapter {i + 1} skipped")
+        print(f"  chapter {i + 1}/{len(plan['agenda'])} ready" if chapters and chapters[-1]["name"] == name else "")
+    if len(chapters) < 3:
+        raise RuntimeError("storyboard not usable: fewer than 3 chapters could be written")
+    spec = dict(plan); spec["chapters"] = chapters; spec["agenda"] = [c["name"] for c in chapters]
+    err = check_spec(spec)
+    if err: print("  note:", err)
+    return spec
 
 
 # ---------------- 2. TOPIC (no repeats) ----------------
