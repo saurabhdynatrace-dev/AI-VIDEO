@@ -202,10 +202,16 @@ def previous_titles():
 
 
 def pick_topic():
-    done = {n.strip().lower() for n in previous_titles()}
+    names = previous_titles()
+    done = {n.strip().lower() for n in names}
     for t in TOPICS:
         if t.lower() not in done: return t
-    return TOPICS[len(done) % len(TOPICS)]   # all used -> start again
+    # the fixed list is used up -> the AI suggests a NEW topic that was not made before
+    d = ask_ai(f"""Suggest ONE new topic for an animated "how it works" tech explainer video for students, developers and data analysts
+(system design, APIs, web, databases, cloud, AI/ML, data engineering, popular apps and how they work behind the scenes).
+Format like: "How X works" or "A vs B". It must be different from all of these earlier videos: {json.dumps(names[:300], ensure_ascii=False)}
+Return ONLY valid JSON: {{"topic": "max 10 words"}}""", lambda x: "" if str(x.get("topic", "")).strip() else "missing topic")
+    return d["topic"].strip()
 
 
 # ---------------- 3. VOICE (Kokoro, free & open-source) ----------------
