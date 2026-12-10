@@ -1,9 +1,9 @@
 # ===== LONG "How it works" explainer videos (16:9, 5-8 minutes, chapters) - Learn & Implement by Saurabh =====
 # Runs on GitHub Actions (explainer-long.yml). Each run:
 # 1) picks the next topic from TOPICS (no repeats - checked against earlier "long-" GitHub Releases)
-# 2) the AI writes a chaptered storyboard (players + steps + what the teacher says per chapter)
+# 2) the AI writes a chaptered analogy story (3 characters + steps + what the narrator says per chapter)
 # 3) Kokoro voice (free, open-source) makes the teacher's voice
-# 4) Manim draws the animation (long_scene.py) - chapter screens, moving requests, race charts, code cards, recap
+# 4) Manim draws the animation (long_scene.py) - characters, chapter screens, captions, code cards, bar charts, recap
 # 5) the same soft "Wallpaper" music as the Shorts -> YouTube (normal video, with chapter timestamps + thumbnail)
 import os, sys, re, json, time, subprocess, getpass, urllib.parse
 import requests
@@ -116,33 +116,35 @@ def ask_ai(prompt, ok):
 
 
 EXAMPLE = {
-    "title": "How Caching with Redis Works (Complete Guide)", "hook_word": "REDIS CACHE", "hook_sub": "why apps feel instant",
-    "intro_say": "Why does Instagram load your feed in a blink, while some apps make you wait? The secret is caching. In this video you will learn exactly how a cache like Redis works, step by step.",
+    "title": "How Caching with Redis Works (Complete Guide)", "hook_word": "REDIS CACHE", "hook_sub": "explained with a library",
+    "intro_say": "Why does Instagram load your feed in a blink, while some apps make you wait? The secret is caching. Let's understand it with a simple library story, step by step.",
     "intro_bubble": "Why are some apps instant?",
-    "agenda": ["The slow database problem", "What a cache is", "Cache hit vs cache miss", "Expiry and eviction"],
+    "place": "A library", "booth": "ARCHIVE",
+    "characters": [{"id": "student", "role": "STUDENT", "look": "student", "means": "Your app"},
+                   {"id": "librarian", "role": "LIBRARIAN", "look": "librarian", "means": "Server + cache"},
+                   {"id": "keeper", "role": "ARCHIVIST", "look": "worker", "means": "The database"}],
+    "agenda": ["The slow archive problem", "What a cache is", "Cache hit vs cache miss", "Expiry and eviction", "Best practices"],
     "chapters": [
-        {"name": "The slow database problem",
-         "actors": [{"id": "user", "type": "phone", "label": "Shop App"}, {"id": "server", "type": "server", "label": "SERVER", "sub": "API backend"},
-                    {"id": "db", "type": "database", "label": "DATABASE", "sub": "products table"}],
+        {"name": "The slow archive problem",
          "steps": [
-             {"say": "Imagine a shopping app. You open a product page, and your phone sends a request to the server.", "bubble": "You open a product page",
-              "do": [{"show": ["user", "server", "db"]}, {"send": {"from": "user", "to": "server", "label": "GET /product/7", "color": "yellow"}}]},
-             {"say": "The server asks the database. The database reads from disk, joins a few tables, and sends the row back. That can take two hundred milliseconds or more.",
+             {"say": "Imagine a student in a big library. She asks the librarian for a popular book. That is your app sending a request.",
+              "bubble": "The app asks for data",
+              "do": [{"enter": ["student", "librarian", "keeper"]}, {"talk": {"who": "student", "text": "Book 7, please!"}}, {"flow": True}]},
+             {"say": "The librarian walks all the way to the archive in the basement. The archivist searches the shelves. This is the database reading from disk.",
               "bubble": "The database is slow",
-              "do": [{"send": {"from": "server", "to": "db", "label": "SELECT ...", "color": "blue"}}, {"note": {"on": "db", "text": "reading disk...", "color": "red"}},
-                     {"send": {"from": "db", "to": "server", "label": "row (200 ms)", "color": "red"}}]}]},
+              "do": [{"carry": {"to": "keeper", "item": "paper", "text": "GET book 7", "note": "find it"}}, {"work": {"who": "keeper", "result": "FOUND ✓"}}]},
+             {"say": "Then she carries the book back. It works, but every request takes a long walk. In real apps that can be two hundred milliseconds or more.",
+              "bubble": "Every request = long walk",
+              "do": [{"carry": {"to": "student", "item": "book", "text": "200 ms"}}, {"flow_back": {"label": "SLOW"}}]}]},
         {"name": "What a cache is",
-         "actors": [{"id": "server", "type": "server", "label": "SERVER", "sub": "API backend"}, {"id": "cache", "type": "cache", "label": "REDIS", "sub": "in-memory cache"},
-                    {"id": "db", "type": "database", "label": "DATABASE", "sub": "on disk"}],
          "steps": [
-             {"say": "A cache is a small, super fast store that keeps a copy of data people ask for often. Redis keeps everything in memory, not on disk.",
-              "bubble": "Cache = fast copy in memory", "do": [{"show": ["server", "cache", "db"]}, {"highlight": "cache"}]},
-             {"say": "Memory is thousands of times faster than disk. Look at the difference. Reading from Redis takes about one millisecond.",
+             {"say": "So the librarian gets smart. She keeps copies of the most asked books on her own desk. That desk is the cache, and Redis keeps it in memory.",
+              "bubble": "Cache = fast copy in memory",
+              "do": [{"talk": {"who": "librarian", "text": "I'll keep a copy!"}}, {"map": ["Desk copy=Redis cache", "Archive=Database", "Long walk=Disk read"]}]},
+             {"say": "Memory is thousands of times faster than disk. Look at the difference.",
               "bubble": "Memory beats disk", "do": [{"compare": [{"label": "Database", "value": 200}, {"label": "Redis", "value": 1}], "unit": "ms"}]},
              {"say": "This pattern is called cache aside. Here is what it looks like in code.", "bubble": "The cache-aside pattern",
-              "do": [{"card": {"lines": ["data = redis.get(key)", "if data is None:", "    data = db.query(...)", "    redis.set(key, data, ex=300)", "return data"], "color": "purple"}}]},
-             {"say": "When memory is full, Redis removes the least recently used keys first.", "bubble": "Full? Remove least used",
-              "do": [{"list": ["Memory is full", "Find least recently used key", "Remove it", "Store the new key"]}]}]}],
+              "do": [{"card": {"lines": ["data = redis.get(key)", "if data is None:", "    data = db.query(...)", "    redis.set(key, data, ex=300)", "return data"], "color": "purple"}}]}]}],
     "recap_say": "Quick recap. A cache keeps hot data in memory. On a miss, read the database and save a copy. On a hit, answer in a millisecond.",
     "recap_bubble": "Quick recap",
     "recap": ["Cache = fast copy in memory", "Miss: read DB, save a copy", "Hit: answer in about 1 ms"],
@@ -152,91 +154,116 @@ EXAMPLE = {
     "tags": ["redis", "caching", "system design", "backend", "database"],
 }
 
-ACTOR_TYPES = ["phone", "browser", "user", "server", "database", "cache", "queue", "ai", "cloud", "box"]
+LOOKS = ["casual", "waiter", "chef", "postman", "guard", "librarian", "teacher", "doctor", "worker", "manager", "student"]
+ITEMS = ["paper", "box", "plate", "letter", "book", "key"]
+ACTIONS = ["enter", "talk", "walk", "carry", "work", "flow", "flow_back", "header", "card", "map", "chips", "list", "compare", "cheer"]
+
+
+def check_plan(d):
+    try:
+        if not d.get("title") or not isinstance(d.get("agenda"), list) or len(d["agenda"]) < 4: return "need title + agenda with 5 chapter names"
+        chars = d.get("characters") or []
+        if len(chars) != 3: return "use exactly 3 characters"
+        ids = [c.get("id") for c in chars]
+        if len(set(ids)) != 3 or not all(ids): return "the 3 characters need different ids"
+        for c in chars:
+            if c.get("look") not in LOOKS: return f"look must be one of {LOOKS}"
+        if not d.get("place") or not d.get("booth"): return "need place + booth"
+        return ""
+    except Exception as e:
+        return f"bad structure: {e}"
+
+
+def check_chapter_for(ids):
+    def check(ch):
+        try:
+            if not ch.get("name") or not ch.get("steps"): return "chapter needs name + steps"
+            if not (2 <= len(ch["steps"]) <= 6): return "use 3 to 5 steps"
+            for s in ch["steps"]:
+                if not s.get("say") or not s.get("bubble"): return "every step needs say + bubble"
+                for act in s.get("do", []):
+                    if not isinstance(act, dict) or not act: return "each item in do must be an object with ONE action"
+                    name = next(iter(act))
+                    val = act[name]
+                    if name not in ACTIONS: return f"unknown action {name}, use only {ACTIONS}"
+                    if name in ("talk", "work") and isinstance(val, dict) and val.get("who") not in ids: return f"{name}.who must be one of {ids}"
+                    if name == "carry" and (not isinstance(val, dict) or val.get("to") not in (ids[0], ids[2])):
+                        return f"carry.to must be {ids[0]} or {ids[2]}"
+            return ""
+        except Exception as e:
+            return f"bad structure: {e}"
+    return check
 
 
 def check_spec(d):
-    """returns '' if the storyboard is usable, else the problem (sent back to the AI)"""
+    """final check of the whole story - only prints a note, never stops the run"""
     try:
-        if not d.get("title") or not d.get("chapters"): return "missing title/chapters"
-        if not (3 <= len(d["chapters"]) <= 7): return "use 5 or 6 chapters"
-        total_words = len((d.get("intro_say") or "").split()) + len((d.get("recap_say") or "").split())
-        for ch in d["chapters"]:
-            if not ch.get("name") or not ch.get("steps"): return "every chapter needs name + steps"
-            acts = ch.get("actors", [])
-            if len(acts) > 4: return "max 4 actors per chapter"
-            ids = {a.get("id") for a in acts}
-            for a in acts:
-                if a.get("type") not in ACTOR_TYPES: return f"actor type must be one of {ACTOR_TYPES}"
-            for s in ch["steps"]:
-                if not s.get("say") or not s.get("bubble"): return "every step needs say + bubble"
-                total_words += len(s["say"].split())
-                for act in s.get("do", []):
-                    if "send" in act and (act["send"].get("from") not in ids or act["send"].get("to") not in ids): return "send from/to must be actor ids of that chapter"
-                    if "note" in act and act["note"].get("on") not in ids: return "note.on must be an actor id of that chapter"
-                    if "highlight" in act and act["highlight"] not in ids: return "highlight must be an actor id of that chapter"
-        if total_words < 650: return f"too short ({total_words} spoken words) - write 800 to 1100 spoken words in total"
-        return ""
+        words = len((d.get("intro_say") or "").split()) + len((d.get("recap_say") or "").split()) + \
+                sum(len(s["say"].split()) for ch in d["chapters"] for s in ch["steps"])
+        return "" if words >= 650 else f"short script ({words} spoken words)"
     except Exception as e:
         return f"bad structure: {e}"
 
 
-def check_chapter(ch):
-    try:
-        if not ch.get("name") or not ch.get("steps"): return "chapter needs name + steps"
-        if not (2 <= len(ch["steps"]) <= 6): return "use 3 to 5 steps"
-        acts = ch.get("actors", [])
-        if not (1 <= len(acts) <= 4): return "use 1 to 4 actors"
-        ids = {a.get("id") for a in acts}
-        for a in acts:
-            if a.get("type") not in ACTOR_TYPES: return f"actor type must be one of {ACTOR_TYPES}"
-        for s in ch["steps"]:
-            if not s.get("say") or not s.get("bubble"): return "every step needs say + bubble"
-            for act in s.get("do", []):
-                if "send" in act and (act["send"].get("from") not in ids or act["send"].get("to") not in ids): return "send from/to must be actor ids of this chapter"
-                if "note" in act and act["note"].get("on") not in ids: return "note.on must be an actor id of this chapter"
-                if "highlight" in act and act["highlight"] not in ids: return "highlight must be an actor id of this chapter"
-        return ""
-    except Exception as e:
-        return f"bad structure: {e}"
-
-
-ANIM_RULES = f"""- "say" = what the teacher SAYS: natural spoken English, 25-45 words, numbers written as words, no symbols like / or {{ }}.
-- "bubble" = short text on screen, max 7 words.
-- "do" = 1 to 3 animations per step, only these kinds:
-  {{"show": [actor ids]}} | {{"send": {{"from": id, "to": id, "label": "max 18 chars", "color": "yellow|blue|green|purple|pink|orange|red"}}}}
-  {{"card": {{"lines": ["max 6 lines, each max 30 chars - code, request, JSON or key facts"], "color": "..."}}}}
-  {{"note": {{"on": id, "text": "max 18 chars", "color": "..."}}}} | {{"highlight": id}}
-  {{"compare": [{{"label": "max 14 chars", "value": number}}, ...max 4], "unit": "ms|%|GB|users|..."}}  (a bar race - only real, typical numbers)
-  {{"list": ["max 4 short items, each max 36 chars"]}} | {{"chips": ["NAME:what it means", "max 4"]}}
-- actors: 1 to 4 players; type one of {ACTOR_TYPES}; id short lowercase; label max 12 chars (UPPERCASE for systems); sub max 18 chars.
-- The first step shows the actors. Use "send" for every message or data moving between players.
+ANIM_RULES = f"""- "say" = what the narrator SAYS: natural spoken English, 25-45 words, numbers written as words, no symbols like / or {{ }}.
+- "bubble" = short summary, max 7 words.
+- "do" = 1 to 3 actions per step, each an object with ONE key, only these:
+  {{"enter": [character ids]}} | {{"talk": {{"who": id, "text": "max 18 chars"}}}} | {{"walk": {{"to": id}}}} (only the SECOND character walks)
+  {{"carry": {{"to": FIRST or THIRD character id, "item": one of {ITEMS}, "text": "max 12 chars label", "note": "max 12 chars"}}}} (the SECOND character carries it)
+  {{"work": {{"who": id, "result": "max 12 chars e.g. READY ✓"}}}} | {{"flow": true}} | {{"flow_back": {{"label": "max 12 chars"}}}}
+  {{"header": {{"title": "max 34 chars", "sub": "max 44 chars"}}}}
+  {{"card": {{"lines": ["max 7 lines, each max 32 chars: real code, request, JSON or key facts"], "color": "yellow|blue|green|purple|pink|orange|red"}}}}
+  {{"map": ["Story thing=Real tech", "max 5 rows, each side max 16 chars"]}} | {{"chips": ["NAME:meaning", "max 4, NAME max 8 chars, meaning max 22 chars"]}}
+  {{"list": ["max 5 short items, each max 38 chars"]}} | {{"compare": [{{"label": "max 14 chars", "value": number}}, "max 4"], "unit": "ms|%|GB|..."}} (only real, typical numbers)
+  {{"cheer": {{"text": "max 20 chars"}}}}
+- Mix the STORY (talk/carry/work - the characters acting out the analogy) with the REAL TECH (card/map/list/compare/chips).
+  Every chapter must have at least one story action AND at least one real-tech action.
 - Everything must be technically correct. No made-up statistics: use only well-known typical numbers."""
 
 
 def make_spec(topic):
-    # step 1: the plan (titles, intro, chapter names, recap) - small JSON, rarely broken
+    # step 1: the plan (titles, intro, analogy + 3 characters, chapter names, recap) - small JSON, rarely broken
     plan_example = {k: v for k, v in EXAMPLE.items() if k != "chapters"}
-    plan = ask_ai(f"""You plan a 6-8 minute animated YouTube video (16:9) explaining: "{topic}".
+    plan = None; last = ""
+    for attempt in range(3):
+        try:
+            plan = ask_ai(f"""You plan a 6-8 minute animated YouTube video (16:9) explaining: "{topic}".
 Channel: Learn & Implement by Saurabh (tech, data, AI). Audience: students, developers and data analysts in India.
+The whole video explains the tech as ONE EVERYDAY ANALOGY STORY with 3 cartoon characters (like a restaurant: customer, waiter, chef),
+and maps the story back to the real tech in every chapter.
 Return ONLY valid JSON with exactly these keys (example for another topic - make yours for "{topic}"):
 {json.dumps(plan_example, ensure_ascii=False)}
-Rules: "agenda" = 5 chapter names that build like a story (the problem, the core idea, how it works step by step,
+Rules: pick ONE simple analogy that fits "{topic}" (restaurant, post office, library, bank, school, hotel reception, courier, shop...).
+place: "A library" style, max 22 chars. booth: the room of the THIRD character, max 12 chars.
+characters: EXACTLY 3. The FIRST sits at a table (the one who asks). The SECOND walks between them (the messenger).
+The THIRD works in the booth (the one who does the work). role max 10 chars UPPERCASE. means = the real tech (max 16 chars).
+look must be one of {LOOKS}.
+"agenda" = 5 chapter names that build like a story (the problem, the core idea, how it works step by step,
 a real example, pitfalls / best practices), each max 34 chars. intro_say 30-45 words (hook question first). recap: 5 short points.
 recap_say 30-50 words. yt_title: searchable, max 80 chars, e.g. "How X Works - Explained Simply". tags: 5-8 search tags.
-hook_word: 1-3 words shown big. Everything technically correct.""",
-                  lambda d: "" if d.get("title") and isinstance(d.get("agenda"), list) and len(d["agenda"]) >= 4 else "need title + agenda with 5 chapter names")
+hook_word: 1-3 words shown big. hook_sub: e.g. "explained with a post office". Everything technically correct."""
+                          + (f"\nYour previous answer had this problem, fix it: {last}" if last else ""), check_plan)
+            break
+        except Exception as e:
+            last = str(e)[:200]; print(f"  plan try {attempt + 1} failed: {last}")
+    if plan is None:
+        raise RuntimeError(f"plan not usable: {last}")
     plan["agenda"] = [str(x) for x in plan["agenda"][:6]]
-    print("  plan:", plan["agenda"])
+    ids = [c["id"] for c in plan["characters"][:3]]
+    who = "; ".join(f'{c["id"]} = {c.get("role")} ({c.get("look")}) stands for {c.get("means")}' for c in plan["characters"][:3])
+    print("  plan:", plan.get("place"), ids, plan["agenda"])
     # step 2: each chapter separately (shorter JSON = far fewer AI mistakes)
-    ch_example = EXAMPLE["chapters"][1]
+    ch_example = EXAMPLE["chapters"][0]
     chapters = []
     for i, name in enumerate(plan["agenda"]):
         before = "; ".join(f"{c['name']}: " + " ".join(s["say"] for s in c["steps"])[:300] for c in chapters[-2:])
         prompt = f"""You write chapter {i + 1} of {len(plan['agenda'])} of an animated explainer video about "{topic}".
+The video is an analogy story: {plan.get("place")}. The booth (room of the third character) is: {plan.get("booth")}.
+The 3 characters (use ONLY these ids): {who}.
+FIRST = {ids[0]} (sits at the table), SECOND = {ids[1]} (walks and carries things), THIRD = {ids[2]} (works in the booth).
 All chapters: {json.dumps(plan['agenda'], ensure_ascii=False)}
 This chapter: "{name}". Earlier chapters (do not repeat them): {before or "(this is the first chapter)"}
-Return ONLY valid JSON like this example (for another topic):
+Return ONLY valid JSON like this example (for another topic and other characters):
 {json.dumps(ch_example, ensure_ascii=False)}
 Rules:
 - "name" = "{name}". 3 to 5 steps. Total spoken words in this chapter: 140-200.
@@ -244,7 +271,7 @@ Rules:
         last = ""
         for attempt in range(3):
             try:
-                ch = ask_ai(prompt + (f"\nYour previous answer had this problem, fix it: {last}" if last else ""), check_chapter)
+                ch = ask_ai(prompt + (f"\nYour previous answer had this problem, fix it: {last}" if last else ""), check_chapter_for(ids))
                 ch["name"] = name
                 chapters.append(ch); break
             except Exception as e:
