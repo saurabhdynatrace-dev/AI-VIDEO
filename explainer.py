@@ -1,9 +1,9 @@
 # ===== "How it works" animated tech explainer Shorts - Learn & Implement by Saurabh =====
 # Runs on GitHub Actions (explainer.yml). Each run:
 # 1) picks the next topic from TOPICS (no repeats - checked against earlier GitHub Releases)
-# 2) the AI writes a small "storyboard" (players + steps + what the teacher says)
+# 2) the AI writes an analogy story (3 characters + steps + what the narrator says)
 # 3) Kokoro voice (free, open-source) makes the teacher's voice
-# 4) Manim draws the animation (explainer_scene.py) - teacher, moving requests, cards, notes
+# 4) Manim draws the animation (explainer_scene.py) - characters, captions, flow bar, cards
 # 5) soft "Wallpaper" music (Kevin MacLeod) -> YouTube Short + LinkedIn (8 AM run only)
 import os, sys, re, json, time, subprocess, getpass, urllib.parse
 import requests
@@ -104,84 +104,109 @@ def ask_ai(prompt, ok):
 
 
 EXAMPLE = {
-    "title": "How a REST API works", "hook_word": "REST API", "hook_sub": "explained in 30 sec",
-    "intro_say": "Ever wondered what happens when an app calls a REST API? Let's see it.",
-    "intro_bubble": "What happens when an app calls an API?",
-    "actors": [{"id": "app", "type": "phone", "label": "Food App"},
-               {"id": "server", "type": "server", "label": "SERVER", "sub": "API backend"},
-               {"id": "db", "type": "database", "label": "DATABASE", "sub": "orders table"}],
+    "title": "How a REST API works", "hook_word": "REST API", "hook_sub": "explained with a restaurant",
+    "intro_say": "What is a REST API? Imagine you are sitting in a restaurant.",
+    "intro_bubble": "What is a REST API?",
+    "place": "A restaurant", "booth": "KITCHEN",
+    "characters": [{"id": "customer", "role": "CUSTOMER", "look": "casual", "means": "Your app"},
+                   {"id": "waiter", "role": "WAITER", "look": "waiter", "means": "The API"},
+                   {"id": "chef", "role": "CHEF", "look": "chef", "means": "The server"}],
     "steps": [
-        {"say": "First, the app on your phone needs data. Say, your food order.", "bubble": "Step 1: the app needs data",
-         "do": [{"show": ["app"]}, {"show": ["server", "db"]}]},
-        {"say": "So it sends an HTTP request. GET means read, slash orders slash forty two is the resource, and the token says who you are.",
-         "bubble": "Step 2: it sends an HTTP request",
-         "do": [{"card": {"lines": ["GET /orders/42", "Host: api.foodapp.com", "Authorization: Bearer eyJ..."], "color": "yellow"}},
-                {"send": {"from": "app", "to": "server", "label": "GET /orders/42", "color": "yellow"}}]},
-        {"say": "The server checks your token, then routes the request to the right function.", "bubble": "Step 3: server checks the token",
-         "do": [{"highlight": "server"}, {"note": {"on": "server", "text": "token OK", "color": "green"}}]},
-        {"say": "That function asks the database for order forty two, and the row comes back.", "bubble": "Step 4: server asks the database",
-         "do": [{"send": {"from": "server", "to": "db", "label": "SELECT ... id=42", "color": "blue"}},
-                {"send": {"from": "db", "to": "server", "label": "row: Delivered", "color": "green"}}]},
-        {"say": "Now the server sends a response. Status two hundred, OK, with the data as JSON.", "bubble": "Step 5: 200 OK with JSON",
-         "do": [{"card": {"lines": ["200 OK", "{", "  \"id\": 42,", "  \"status\": \"Delivered\"", "}"], "color": "green"}},
-                {"send": {"from": "server", "to": "app", "label": "200 OK {json}", "color": "green"}}]},
-        {"say": "Remember the four main methods. GET reads. POST creates. PUT updates. DELETE removes. Follow for more!",
-         "bubble": "GET, POST, PUT, DELETE", "do": [{"chips": ["GET:read", "POST:create", "PUT:update", "DELETE:remove"]}]}],
-    "yt_title": "How a REST API Works (in 40 sec) #shorts",
+        {"say": "You are the customer. You sit down and say what you want.", "bubble": "Your app wants data",
+         "do": [{"enter": ["customer"]}, {"talk": {"who": "customer", "text": "1 pizza, please!"}}]},
+        {"say": "The waiter is the API. He takes your order and writes it in a format the kitchen understands.",
+         "bubble": "The API takes the request",
+         "do": [{"enter": ["waiter"]}, {"walk": {"to": "customer"}}, {"talk": {"who": "waiter", "text": "Noted!"}}]},
+        {"say": "He carries your request to the kitchen. The chef is the server. He does the real work.",
+         "bubble": "The request goes to the server",
+         "do": [{"header": {"title": "REQUEST → RESPONSE", "sub": "The kitchen does the work"}}, {"flow": True},
+                {"carry": {"to": "chef", "item": "paper", "text": "ORDER #42", "note": "1x Pizza"}}]},
+        {"say": "In real life, that order is an HTTP request. GET, slash orders, slash forty two.",
+         "bubble": "The real HTTP request",
+         "do": [{"card": {"lines": ["GET /orders/42", "Host: api.foodapp.com", "Accept: application/json"], "color": "yellow"}}]},
+        {"say": "The chef cooks the pizza and marks the order as ready.", "bubble": "The server does the work",
+         "do": [{"work": {"who": "chef", "result": "READY ✓"}}]},
+        {"say": "Then the waiter brings the food back to your table. That is the response.", "bubble": "The response comes back",
+         "do": [{"carry": {"to": "customer", "item": "plate", "text": "200 OK"}}, {"flow_back": {"label": "RESPONSE"}}]},
+        {"say": "So your app is the customer, the API is the waiter, and the server is the chef.", "bubble": "Who is who",
+         "do": [{"map": ["Customer=Your app", "Waiter=The API", "Chef=The server", "Order=Request", "Food=Response"]}]},
+        {"say": "And the four request types. GET reads the menu, POST places an order, PUT changes it, DELETE cancels it. Follow for more!",
+         "bubble": "GET, POST, PUT, DELETE",
+         "do": [{"chips": ["GET:read the menu", "POST:place an order", "PUT:change the order", "DELETE:cancel it"]}, {"cheer": {"text": "That's REST!"}}]}],
+    "yt_title": "REST API Explained with a Restaurant 🍕 #shorts",
     "hook_line": "What really happens when an app calls an API?",
-    "takeaway": "Request in, JSON out: GET reads, POST creates, PUT updates, DELETE removes.",
+    "takeaway": "App = customer, API = waiter, server = chef. Request in, response out.",
 }
 
-ACTOR_TYPES = ["phone", "browser", "user", "server", "database", "cache", "queue", "ai", "cloud", "box"]
+LOOKS = ["casual", "waiter", "chef", "postman", "guard", "librarian", "teacher", "doctor", "worker", "manager", "student"]
+ITEMS = ["paper", "box", "plate", "letter", "book", "key"]
+ACTIONS = ["enter", "talk", "walk", "carry", "work", "flow", "flow_back", "header", "card", "map", "chips", "cheer"]
 
 
 def check_spec(d):
-    """returns '' if the storyboard is usable, else the problem (sent back to the AI)"""
+    """returns '' if the story is usable, else the problem (sent back to the AI)"""
     try:
-        if not d.get("title") or not d.get("steps") or not d.get("actors"): return "missing title/actors/steps"
-        if not (2 <= len(d["actors"]) <= 4): return "use 2 to 4 actors"
-        ids = {a.get("id") for a in d["actors"]}
-        if not (5 <= len(d["steps"]) <= 8): return "use 5 to 8 steps"
-        for a in d["actors"]:
-            if a.get("type") not in ACTOR_TYPES: return f"actor type must be one of {ACTOR_TYPES}"
+        if not d.get("title") or not d.get("steps") or not d.get("characters"): return "missing title/characters/steps"
+        if len(d["characters"]) != 3: return "use exactly 3 characters"
+        ids = [c.get("id") for c in d["characters"]]
+        if len(set(ids)) != 3 or not all(ids): return "the 3 characters need different ids"
+        for c in d["characters"]:
+            if c.get("look") not in LOOKS: return f"look must be one of {LOOKS}"
+        if not (6 <= len(d["steps"]) <= 9): return "use 6 to 9 steps"
         for s in d["steps"]:
             if not s.get("say") or not s.get("bubble"): return "every step needs say + bubble"
             for act in s.get("do", []):
-                if "send" in act and (act["send"].get("from") not in ids or act["send"].get("to") not in ids): return "send from/to must be actor ids"
-                if "note" in act and act["note"].get("on") not in ids: return "note.on must be an actor id"
-                if "highlight" in act and act["highlight"] not in ids: return "highlight must be an actor id"
+                if not isinstance(act, dict) or len(act) != 1: return "each item in do must be an object with ONE action"
+                name, val = next(iter(act.items()))
+                if name not in ACTIONS: return f"unknown action {name}, use only {ACTIONS}"
+                if name in ("talk", "work") and isinstance(val, dict) and val.get("who") not in ids: return f"{name}.who must be a character id"
+                if name == "carry" and (not isinstance(val, dict) or val.get("to") not in (ids[0], ids[2])):
+                    return "carry.to must be the FIRST or the THIRD character id"
+        if not any("carry" in a for s in d["steps"] for a in s.get("do", []) if isinstance(a, dict)):
+            return "the story needs at least one carry (the request moving)"
         return ""
     except Exception as e:
         return f"bad structure: {e}"
 
 
 def make_spec(topic):
-    prompt = f"""You are the script writer of a 40-50 second animated YouTube Short (vertical) explaining: "{topic}".
+    prompt = f"""You are the script writer of a 45-60 second animated YouTube Short (vertical) explaining: "{topic}".
 Channel: Learn & Implement by Saurabh (tech, data, AI). Audience: students, developers, data analysts in India.
-A friendly cartoon teacher explains while simple animations play. Return ONLY valid JSON in EXACTLY this structure
-(this is an example for another topic - make yours for "{topic}"):
+The video explains the tech topic as an EVERYDAY ANALOGY STORY with 3 cartoon characters (like a restaurant: customer, waiter, chef),
+then maps the story back to the real tech. Return ONLY valid JSON in EXACTLY this structure
+(this is an example for another topic - make yours for "{topic}" with the analogy that fits it best):
 {json.dumps(EXAMPLE, ensure_ascii=False)}
 
 Rules:
-- actors: 2 to 4 players. type must be one of {ACTOR_TYPES}. label max 12 characters (UPPERCASE for systems), sub max 18 characters.
-- steps: 5 to 7 steps. "say" = what the teacher SAYS (natural spoken English, 12-30 words, write numbers as words, no symbols like / or {{ }}).
-  "bubble" = short text on screen, max 7 words.
-- "do" = 1 to 3 animations per step, only these kinds:
-  {{"show": [actor ids]}}  | {{"send": {{"from": id, "to": id, "label": "max 18 chars", "color": "yellow|blue|green|purple|pink|orange|red"}}}}
-  {{"card": {{"lines": ["max 6 lines, each max 28 chars - code, request, JSON or key facts"], "color": "..."}}}}
-  {{"note": {{"on": id, "text": "max 18 chars", "color": "..."}}}}  | {{"highlight": id}}  | {{"chips": ["NAME:what it means", "max 4 items, NAME max 8 chars, meaning max 10 chars"]}}
-- Step 1 shows the actors. Use "send" for every message/data moving between players - that is the main animation.
-- Last step: a one-line summary + "Follow for more!".
+- Pick ONE simple real-life analogy that fits "{topic}" (restaurant, post office, library, bank, school, hotel reception, courier, shop...).
+- place: "A restaurant" style, max 22 chars. booth: the room of the THIRD character, max 12 chars (KITCHEN, VAULT, STOREROOM...).
+- characters: EXACTLY 3. The FIRST sits at a table (the one who asks). The SECOND walks between them (the messenger).
+  The THIRD works in the booth (the one who does the work). role max 10 chars UPPERCASE. means = the real tech it stands for (max 16 chars).
+  look must be one of {LOOKS}.
+- steps: 6 to 8 steps. "say" = what the narrator SAYS (natural spoken English, 10-28 words, numbers as words, no symbols like / or {{ }}).
+  "bubble" = short summary, max 7 words.
+- "do" = 1 to 3 actions per step, each an object with ONE key, only these:
+  {{"enter": [character ids]}} | {{"talk": {{"who": id, "text": "max 18 chars"}}}} | {{"walk": {{"to": id}}}} (only the SECOND character walks)
+  {{"carry": {{"to": FIRST or THIRD id, "item": one of {ITEMS}, "text": "max 12 chars label", "note": "max 12 chars"}}}} (the SECOND character carries it)
+  {{"work": {{"who": id, "result": "max 12 chars e.g. READY ✓"}}}} | {{"flow": true}} (shows FIRST → SECOND → THIRD bar) | {{"flow_back": {{"label": "max 12 chars"}}}}
+  {{"header": {{"title": "max 24 chars", "sub": "max 34 chars"}}}} | {{"card": {{"lines": ["max 6 lines, each max 28 chars: real code/request/JSON"], "color": "yellow|blue|green|purple|pink|orange|red"}}}}
+  {{"map": ["Story thing=Real tech", "max 5 rows, each side max 14 chars"]}} | {{"chips": ["NAME:meaning", "max 4 items, NAME max 8 chars, meaning max 18 chars"]}}
+  {{"cheer": {{"text": "max 18 chars"}}}}
+- Story order: who asks -> messenger carries the request -> the worker works -> the result is carried back -> ONE card with the real tech
+  -> map (story = tech) -> optional chips -> last step ends with "Follow for more!" and a cheer.
 - yt_title: catchy YouTube title max 60 chars ending with #shorts. hook_line: one curiosity question. takeaway: one line summary.
-- hook_word: 1-3 words shown big at the start (e.g. "REST API", "JWT", "RAG"). intro_say: 10-18 words, a question that makes people stay.
+- hook_word: 1-3 words shown big at the start. hook_sub: e.g. "explained with a post office". intro_say: 10-18 words that make people stay.
 - Everything must be technically correct."""
     last_err = ""
     for attempt in range(3):
         p = prompt + (f"\nYour previous answer had this problem, fix it: {last_err}" if last_err else "")
-        d = ask_ai(p, check_spec)
+        try:
+            d = ask_ai(p, check_spec)
+        except Exception as e:
+            last_err = str(e)[:200]; continue
         last_err = check_spec(d)
         if not last_err: return d
-    raise RuntimeError(f"storyboard not usable: {last_err}")
+    raise RuntimeError(f"story not usable: {last_err}")
 
 
 # ---------------- 2. TOPIC (no repeats) ----------------
