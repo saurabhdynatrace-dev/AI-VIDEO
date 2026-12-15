@@ -1,0 +1,284 @@
+{
+ "title": "SQL for Beginners with SQLite and Python",
+ "yt_title": "SQL for Beginners with SQLite + Python - Create, Insert, Query, Group By (No Install Needed)",
+ "hook_word": "SQL FOR BEGINNERS",
+ "hook_sub": "SQLite + Python, nothing to install",
+ "hook_line": "Learn the SQL you will use every day, with a real database that is already inside Python.",
+ "takeaway": "CREATE a table, INSERT rows, SELECT with WHERE, GROUP BY to summarise, UPDATE and DELETE to change data.",
+ "tags": [
+  "sql",
+  "sqlite",
+  "python",
+  "sql for beginners",
+  "database",
+  "group by",
+  "data analysis",
+  "beginner"
+ ],
+ "intro_say": "SQL is the most useful skill in data. And you can practise it right now, because Python already has a database built in, called SQLite. No server, no install. Let's create a table, add data, and ask real questions.",
+ "chapters": [
+  {
+   "name": "Why SQLite",
+   "steps": [
+    {
+     "say": "SQLite is a full SQL database stored in one file. It comes with Python, so you only need to import it.",
+     "do": [
+      {
+       "big": {
+        "text": "SQLite",
+        "sub": "a real SQL database in a single file"
+       }
+      }
+     ]
+    },
+    {
+     "say": "The SQL you learn here works almost the same in MySQL, PostgreSQL, Snowflake and others.",
+     "do": [
+      {
+       "flow": {
+        "items": [
+         "Python",
+         "sqlite3",
+         "shop.db"
+        ],
+        "labels": [
+         "SQL"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Create a table",
+   "steps": [
+    {
+     "say": "Create shop dot py. Connect to shop dot db. If the file does not exist, SQLite creates it. The cursor is what runs our SQL.",
+     "do": [
+      {
+       "code": {
+        "file": "shop.py",
+        "lines": [
+         "import sqlite3",
+         "",
+         "con = sqlite3.connect(\"shop.db\")",
+         "cur = con.cursor()",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "CREATE TABLE makes a table called orders, with an id, the customer, the city and the amount. IF NOT EXISTS means it is safe to run twice.",
+     "do": [
+      {
+       "code": {
+        "file": "shop.py",
+        "lines": [
+         "# 1. Create a table",
+         "cur.execute(\"\"\"CREATE TABLE IF NOT EXISTS orders (",
+         "    id INTEGER PRIMARY KEY,",
+         "    customer TEXT,",
+         "    city TEXT,",
+         "    amount REAL)\"\"\")",
+         ""
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Insert data",
+   "steps": [
+    {
+     "say": "Now insert four orders at once with execute many. The question marks are placeholders: SQLite fills them in safely, which protects you from SQL injection.",
+     "do": [
+      {
+       "code": {
+        "file": "shop.py",
+        "lines": [
+         "# 2. Insert rows (the ? marks keep your data safe)",
+         "orders = [",
+         "    (\"Asha\", \"Delhi\", 1200),",
+         "    (\"Ravi\", \"Mumbai\", 450),",
+         "    (\"Asha\", \"Delhi\", 800),",
+         "    (\"Meera\", \"Pune\", 2300),",
+         "]",
+         "cur.executemany(",
+         "    \"INSERT INTO orders (customer, city, amount) VALUES (?, ?, ?)\",",
+         "    orders,",
+         ")",
+         "con.commit()"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Commit saves the changes into the file. Without commit, your inserts are lost.",
+     "do": [
+      {
+       "tip": {
+        "kind": "warning",
+        "text": "Never build SQL by joining strings with user input. Use ? placeholders."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Ask questions with SELECT",
+   "steps": [
+    {
+     "say": "SELECT star means all columns. WHERE filters the rows. Here: only orders above one thousand.",
+     "do": [
+      {
+       "code": {
+        "file": "shop.py",
+        "lines": [
+         "",
+         "# 3. Read with a filter",
+         "for row in cur.execute(",
+         "    \"SELECT * FROM orders WHERE amount > 1000\"",
+         "):",
+         "    print(row)",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "GROUP BY is where SQL gets powerful. One row per city, with the number of orders and the total amount, sorted from biggest to smallest.",
+     "do": [
+      {
+       "code": {
+        "file": "shop.py",
+        "lines": [
+         "# 4. Group and total",
+         "query = \"\"\"SELECT city, COUNT(*), SUM(amount)",
+         "           FROM orders GROUP BY city ORDER BY SUM(amount) DESC\"\"\"",
+         "for city, n, total in cur.execute(query).fetchall():",
+         "    print(f\"{city}: {n} orders, total {total}\")",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Run it. First the two big orders, then the summary per city.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "python shop.py"
+         },
+         {
+          "out": "(1, 'Asha', 'Delhi', 1200.0)"
+         },
+         {
+          "out": "(4, 'Meera', 'Pune', 2300.0)"
+         },
+         {
+          "out": "Pune: 1 orders, total 2300.0",
+          "color": "white"
+         },
+         {
+          "out": "Delhi: 2 orders, total 2000.0",
+          "color": "white"
+         },
+         {
+          "out": "Mumbai: 1 orders, total 450.0",
+          "color": "white"
+         }
+        ],
+        "new": true
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Update and delete",
+   "steps": [
+    {
+     "say": "UPDATE changes existing rows, here the amount of order two. DELETE removes rows that match the WHERE. Commit again, and close the connection.",
+     "do": [
+      {
+       "code": {
+        "file": "shop.py",
+        "lines": [
+         "# 5. Update and delete",
+         "cur.execute(\"UPDATE orders SET amount = ? WHERE id = ?\", (500, 2))",
+         "cur.execute(\"DELETE FROM orders WHERE amount < 100\")",
+         "con.commit()",
+         "con.close()"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Be careful: an UPDATE or DELETE without WHERE changes every row in the table.",
+     "do": [
+      {
+       "tip": {
+        "kind": "warning",
+        "text": "Always write the WHERE first, then the UPDATE or DELETE."
+       }
+      }
+     ]
+    },
+    {
+     "say": "One more thing: every run inserts the four orders again. Delete shop dot db to start fresh, and try writing your own queries.",
+     "do": [
+      {
+       "checklist": {
+        "title": "Practice",
+        "items": [
+         "Average amount per customer",
+         "Orders from Delhi only",
+         "Top 2 customers by total",
+         "Add a date column"
+        ],
+        "done": 0
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "recap_say": "Quick recap. We created a SQLite database, made a table, inserted rows safely with placeholders, filtered with WHERE, summarised with GROUP BY, and changed data with UPDATE and DELETE.",
+ "recap": [
+  "CREATE TABLE",
+  "INSERT with ? placeholders",
+  "SELECT ... WHERE",
+  "GROUP BY with COUNT and SUM",
+  "UPDATE and DELETE (with WHERE!)"
+ ],
+ "links": [
+  {
+   "label": "Python sqlite3 docs",
+   "url": "https://docs.python.org/3/library/sqlite3.html"
+  },
+  {
+   "label": "SQLite SQL reference",
+   "url": "https://www.sqlite.org/lang.html"
+  }
+ ],
+ "code_files": [
+  {
+   "file": "shop.py",
+   "code": "import sqlite3\n\ncon = sqlite3.connect(\"shop.db\")\ncur = con.cursor()\n\n# 1. Create a table\ncur.execute(\"\"\"CREATE TABLE IF NOT EXISTS orders (\n    id INTEGER PRIMARY KEY,\n    customer TEXT,\n    city TEXT,\n    amount REAL)\"\"\")\n\n# 2. Insert rows (the ? marks keep your data safe)\norders = [\n    (\"Asha\", \"Delhi\", 1200),\n    (\"Ravi\", \"Mumbai\", 450),\n    (\"Asha\", \"Delhi\", 800),\n    (\"Meera\", \"Pune\", 2300),\n]\ncur.executemany(\n    \"INSERT INTO orders (customer, city, amount) VALUES (?, ?, ?)\",\n    orders,\n)\ncon.commit()\n\n# 3. Read with a filter\nfor row in cur.execute(\n    \"SELECT * FROM orders WHERE amount > 1000\"\n):\n    print(row)\n\n# 4. Group and total\nquery = \"\"\"SELECT city, COUNT(*), SUM(amount)\n           FROM orders GROUP BY city ORDER BY SUM(amount) DESC\"\"\"\nfor city, n, total in cur.execute(query).fetchall():\n    print(f\"{city}: {n} orders, total {total}\")\n\n# 5. Update and delete\ncur.execute(\"UPDATE orders SET amount = ? WHERE id = ?\", (500, 2))\ncur.execute(\"DELETE FROM orders WHERE amount < 100\")\ncon.commit()\ncon.close()"
+  }
+ ]
+}

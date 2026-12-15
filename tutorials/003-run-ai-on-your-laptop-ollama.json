@@ -1,0 +1,367 @@
+{
+ "title": "Run an AI Model on Your Own Laptop with Ollama (Free and Offline)",
+ "yt_title": "Run AI on Your Own Laptop for Free with Ollama + Python (Offline, Beginner Tutorial)",
+ "hook_word": "AI ON YOUR LAPTOP",
+ "hook_sub": "free, private, offline, with Ollama",
+ "hook_line": "No API key, no internet, no bill. Let's run a real AI model on your own computer.",
+ "takeaway": "Install Ollama, pull a model, chat in the terminal, then talk to it from Python with the ollama library.",
+ "tags": [
+  "ollama",
+  "local llm",
+  "run ai locally",
+  "gemma",
+  "python",
+  "offline ai",
+  "free ai",
+  "beginner"
+ ],
+ "intro_say": "What if you could run an AI model on your own laptop, for free, without the internet, and your data never leaves your computer? With Ollama you can. Let's set it up and then use it from Python.",
+ "chapters": [
+  {
+   "name": "Why run AI locally",
+   "steps": [
+    {
+     "say": "Cloud AI is great, but it costs money, needs internet, and your data goes to a server. A local model runs fully on your machine.",
+     "do": [
+      {
+       "big": {
+        "text": "Local AI",
+        "sub": "free  ·  offline  ·  private"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Ollama is a free tool that downloads open models and runs them for you. It also gives you a small local server, so Python can talk to it.",
+     "do": [
+      {
+       "flow": {
+        "items": [
+         "Python",
+         "Ollama",
+         "Model",
+         "Answer"
+        ],
+        "labels": [
+         "question",
+         "runs it"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Install Ollama",
+   "steps": [
+    {
+     "say": "Go to ollama dot com slash download, and pick your system: Windows, Mac or Linux. Run the installer like any normal app.",
+     "do": [
+      {
+       "browser": {
+        "url": "ollama.com/download",
+        "heading": "Download Ollama",
+        "items": [
+         "Download for Windows",
+         "macOS",
+         "Linux"
+        ],
+        "click": "Download for Windows"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Open a new terminal and check that it works. You should see a version number.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "ollama --version"
+         },
+         {
+          "out": "ollama version is 0.x.x"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Models are a few gigabytes, so pick a small one first. We will use Gemma 4, the e2b size, which runs on most laptops.",
+     "do": [
+      {
+       "tip": {
+        "kind": "note",
+        "text": "Small models need less RAM. Bigger ones are smarter but slower."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Download and chat",
+   "steps": [
+    {
+     "say": "Pull the model. This downloads it once, so it takes a few minutes depending on your internet.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "ollama pull gemma4:e2b"
+         },
+         {
+          "out": "pulling manifest"
+         },
+         {
+          "out": "success"
+         }
+        ],
+        "new": true
+       }
+      }
+     ]
+    },
+    {
+     "say": "Now chat with it directly in the terminal with ollama run. Type a question and press enter. Type slash bye to exit.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "ollama run gemma4:e2b"
+         },
+         {
+          "out": ">>> What is Python in one line?"
+         },
+         {
+          "out": "Python is a simple, powerful programming language.",
+          "color": "white"
+         },
+         {
+          "out": ">>> /bye"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "You can see your downloaded models any time with ollama list.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "ollama list"
+         },
+         {
+          "out": "NAME          ID        SIZE      MODIFIED"
+         },
+         {
+          "out": "gemma4:e2b    ...       ...       2 minutes ago"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Use it from Python",
+   "steps": [
+    {
+     "say": "Install the official Python library.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "pip install ollama"
+         },
+         {
+          "out": "Successfully installed ollama",
+          "color": "green"
+         }
+        ],
+        "new": true
+       }
+      }
+     ]
+    },
+    {
+     "say": "Create hello ollama dot py. Import chat, send one message with the model name, and print the reply. That is all.",
+     "do": [
+      {
+       "code": {
+        "file": "hello_ollama.py",
+        "lines": [
+         "from ollama import chat",
+         "",
+         "response = chat(",
+         "    model=\"gemma4:e2b\",",
+         "    messages=[",
+         "        {\"role\": \"user\", \"content\": \"Explain Python in one line\"},",
+         "    ],",
+         ")",
+         "print(response.message.content)"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Run it. No API key, no internet needed. The answer comes from your laptop.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "python hello_ollama.py"
+         },
+         {
+          "out": "Python is an easy-to-read language used for web, data and AI.",
+          "color": "white"
+         }
+        ],
+        "new": true
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Build a local chatbot",
+   "steps": [
+    {
+     "say": "Now a real chatbot with memory. We keep every message in a list called messages, and loop forever until you type exit.",
+     "do": [
+      {
+       "code": {
+        "file": "local_ai.py",
+        "lines": [
+         "from ollama import chat",
+         "",
+         "MODEL = \"gemma4:e2b\"",
+         "messages = []  # the whole conversation (memory)",
+         "",
+         "while True:",
+         "    question = input(\"You: \")",
+         "    if question.lower() in (\"exit\", \"quit\"):",
+         "        break",
+         "    messages.append({\"role\": \"user\", \"content\": question})",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "We send the whole conversation with stream equals true, so the words appear live while the model writes. Then we save the reply, so the bot remembers it next time.",
+     "do": [
+      {
+       "code": {
+        "file": "local_ai.py",
+        "lines": [
+         "    stream = chat(model=MODEL, messages=messages, stream=True)",
+         "    reply = \"\"",
+         "    print(\"AI: \", end=\"\")",
+         "    for chunk in stream:",
+         "        piece = chunk[\"message\"][\"content\"]",
+         "        print(piece, end=\"\", flush=True)",
+         "        reply += piece",
+         "    print()",
+         "    messages.append({\"role\": \"assistant\", \"content\": reply})"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Run it and have a conversation. Ask a follow up question, and it remembers what you said before.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "python local_ai.py"
+         },
+         {
+          "out": "You: My name is Saurabh"
+         },
+         {
+          "out": "AI: Nice to meet you, Saurabh!",
+          "color": "white"
+         },
+         {
+          "out": "You: What is my name?"
+         },
+         {
+          "out": "AI: Your name is Saurabh.",
+          "color": "white"
+         }
+        ],
+        "new": true
+       }
+      }
+     ]
+    },
+    {
+     "say": "Next steps: try other models from the Ollama library, or combine this with our chat with your PDF video to build a fully private document assistant.",
+     "do": [
+      {
+       "checklist": {
+        "title": "Try next",
+        "items": [
+         "Try a bigger model",
+         "Add a system prompt",
+         "Private chat with your PDF",
+         "Use it in a Streamlit app"
+        ],
+        "done": 0
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "recap_say": "Quick recap. We installed Ollama, pulled the Gemma 4 model, chatted in the terminal, and then built a Python chatbot with memory and live streaming, all running on your own laptop.",
+ "recap": [
+  "Installed Ollama",
+  "Pulled gemma4:e2b",
+  "Chatted with ollama run",
+  "Called it from Python",
+  "Built a chatbot with memory"
+ ],
+ "links": [
+  {
+   "label": "Download Ollama",
+   "url": "https://ollama.com/download"
+  },
+  {
+   "label": "Gemma 4 on Ollama",
+   "url": "https://ollama.com/library/gemma4"
+  },
+  {
+   "label": "ollama Python library",
+   "url": "https://github.com/ollama/ollama-python"
+  }
+ ],
+ "code_files": [
+  {
+   "file": "hello_ollama.py",
+   "code": "from ollama import chat\n\nresponse = chat(\n    model=\"gemma4:e2b\",\n    messages=[\n        {\"role\": \"user\", \"content\": \"Explain Python in one line\"},\n    ],\n)\nprint(response.message.content)"
+  },
+  {
+   "file": "local_ai.py",
+   "code": "from ollama import chat\n\nMODEL = \"gemma4:e2b\"\nmessages = []  # the whole conversation (memory)\n\nwhile True:\n    question = input(\"You: \")\n    if question.lower() in (\"exit\", \"quit\"):\n        break\n    messages.append({\"role\": \"user\", \"content\": question})\n\n    stream = chat(model=MODEL, messages=messages, stream=True)\n    reply = \"\"\n    print(\"AI: \", end=\"\")\n    for chunk in stream:\n        piece = chunk[\"message\"][\"content\"]\n        print(piece, end=\"\", flush=True)\n        reply += piece\n    print()\n    messages.append({\"role\": \"assistant\", \"content\": reply})"
+  }
+ ]
+}

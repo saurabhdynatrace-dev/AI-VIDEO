@@ -1,0 +1,329 @@
+{
+ "title": "Git and GitHub for Beginners: Your First Repo, Commit and Push",
+ "yt_title": "Git and GitHub for Beginners - First Repository, Commit and Push (Step by Step)",
+ "hook_word": "GIT + GITHUB",
+ "hook_sub": "first repo, commit and push",
+ "hook_line": "Every developer job expects Git. Learn the 6 commands you use every single day.",
+ "takeaway": "git add picks changes, git commit saves a snapshot, git push uploads it to GitHub.",
+ "tags": [
+  "git",
+  "github",
+  "git tutorial",
+  "git for beginners",
+  "version control",
+  "git push",
+  "programming",
+  "beginner"
+ ],
+ "intro_say": "Git saves the history of your code, and GitHub keeps it online. Every developer job expects both. Today, from zero: install Git, make your first commit, and push your project to GitHub.",
+ "chapters": [
+  {
+   "name": "Git vs GitHub",
+   "steps": [
+    {
+     "say": "Git is a program on your computer that saves snapshots of your project, called commits. GitHub is a website that stores your repositories online, so you can share and back them up.",
+     "do": [
+      {
+       "flow": {
+        "items": [
+         "Your files",
+         "git add",
+         "git commit",
+         "git push",
+         "GitHub"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Think of add as choosing what goes into the photo, commit as taking the photo, and push as uploading the album.",
+     "do": [
+      {
+       "big": {
+        "text": "add · commit · push",
+        "sub": "choose · save · upload"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Install and set up Git",
+   "steps": [
+    {
+     "say": "Download Git from git dash s c m dot com and install it with the default options.",
+     "do": [
+      {
+       "browser": {
+        "url": "git-scm.com/downloads",
+        "heading": "Downloads",
+        "items": [
+         "Windows",
+         "macOS",
+         "Linux/Unix"
+        ],
+        "click": "Windows"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Check that it works, then tell Git your name and email once. They are attached to every commit you make.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "git --version"
+         },
+         {
+          "out": "git version 2.x.x"
+         },
+         {
+          "cmd": "git config --global user.name \"Your Name\""
+         },
+         {
+          "cmd": "git config --global user.email \"you@example.com\""
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Your first commit",
+   "steps": [
+    {
+     "say": "Make a project folder, go into it, and turn it into a Git repository with git init.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "mkdir my-first-repo"
+         },
+         {
+          "cmd": "cd my-first-repo"
+         },
+         {
+          "cmd": "git init"
+         },
+         {
+          "out": "Initialized empty Git repository in .../my-first-repo/.git/"
+         }
+        ],
+        "new": true
+       }
+      }
+     ]
+    },
+    {
+     "say": "Create a file, for example a README. git status shows it as untracked: Git sees it but is not saving it yet.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "echo \"# My first repo\" > README.md"
+         },
+         {
+          "cmd": "git status"
+         },
+         {
+          "out": "Untracked files:  README.md",
+          "color": "red"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "git add puts the file in the staging area. git commit saves the snapshot with a message that says what changed.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "git add ."
+         },
+         {
+          "cmd": "git commit -m \"First commit\""
+         },
+         {
+          "out": "[master (root-commit) 1a2b3c4] First commit",
+          "color": "green"
+         },
+         {
+          "out": " 1 file changed, 1 insertion(+)"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "git log shows your history. Every commit has an id, the author and the message.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "git log --oneline"
+         },
+         {
+          "out": "1a2b3c4 First commit"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Push to GitHub",
+   "steps": [
+    {
+     "say": "On GitHub, click New repository, give it the same name, and click Create repository. Leave it empty, without a README, because we already have one.",
+     "do": [
+      {
+       "browser": {
+        "url": "github.com/new",
+        "heading": "Create a new repository",
+        "items": [
+         "Create repository",
+         "my-first-repo",
+         "Public"
+        ],
+        "click": "Create repository"
+       }
+      }
+     ]
+    },
+    {
+     "say": "GitHub shows the commands to connect. Add the remote called origin, rename your branch to main, and push.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "git remote add origin https://github.com/you/my-first-repo.git"
+         },
+         {
+          "cmd": "git branch -M main"
+         },
+         {
+          "cmd": "git push -u origin main"
+         }
+        ],
+        "new": true
+       }
+      }
+     ]
+    },
+    {
+     "say": "GitHub no longer accepts your password in the terminal. On Windows, Git Credential Manager opens a browser window to sign in. Otherwise use a personal access token.",
+     "do": [
+      {
+       "tip": {
+        "kind": "warning",
+        "text": "Password login for git push was removed. Use browser sign-in or a token."
+       }
+      }
+     ]
+    },
+    {
+     "say": "Refresh the GitHub page, and your README is online.",
+     "do": [
+      {
+       "browser": {
+        "url": "github.com/you/my-first-repo",
+        "heading": "my-first-repo",
+        "items": [
+         "README.md",
+         "1 commit",
+         "main"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "The daily loop",
+   "steps": [
+    {
+     "say": "From now on it is always the same three commands: change your files, add, commit, push.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "git add ."
+         },
+         {
+          "cmd": "git commit -m \"Add login page\""
+         },
+         {
+          "cmd": "git push"
+         },
+         {
+          "out": "main -> main",
+          "color": "green"
+         }
+        ],
+        "new": true
+       }
+      }
+     ]
+    },
+    {
+     "say": "Next steps: learn branches, clone other projects, and use a dot gitignore file so secrets and big files never get uploaded.",
+     "do": [
+      {
+       "checklist": {
+        "title": "Try next",
+        "items": [
+         "Create a branch: git switch -c new-feature",
+         "Clone a repo: git clone <url>",
+         "Add a .gitignore file",
+         "Open a pull request"
+        ],
+        "done": 0
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "recap_say": "Quick recap. We installed Git, set our name and email, made a repository with git init, saved a snapshot with add and commit, connected GitHub with git remote, and uploaded it with git push.",
+ "recap": [
+  "git init: start a repo",
+  "git add: choose changes",
+  "git commit -m: save a snapshot",
+  "git remote add origin: connect GitHub",
+  "git push: upload"
+ ],
+ "links": [
+  {
+   "label": "Download Git",
+   "url": "https://git-scm.com/downloads"
+  },
+  {
+   "label": "GitHub: create a repository",
+   "url": "https://github.com/new"
+  },
+  {
+   "label": "GitHub docs: about remote repositories",
+   "url": "https://docs.github.com/en/get-started/git-basics/about-remote-repositories"
+  }
+ ],
+ "code_files": []
+}

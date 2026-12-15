@@ -1,0 +1,318 @@
+{
+ "title": "Make a Telegram Bot in Python",
+ "yt_title": "Make a Telegram Bot in Python - Step by Step for Beginners (python-telegram-bot)",
+ "hook_word": "TELEGRAM BOT",
+ "hook_sub": "your own bot in Python, step by step",
+ "hook_line": "Create your own Telegram bot and make it reply to messages, in about 30 lines of Python.",
+ "takeaway": "BotFather gives you a token; python-telegram-bot connects handlers (functions) to commands and messages.",
+ "tags": [
+  "telegram bot",
+  "python",
+  "python-telegram-bot",
+  "botfather",
+  "chatbot",
+  "automation",
+  "python project",
+  "beginner"
+ ],
+ "intro_say": "Let's build your own Telegram bot in Python. It will greet you by name and reply to every message. Once you have this, you can connect it to anything: AI, alerts, reminders, or your daily reports.",
+ "chapters": [
+  {
+   "name": "How a bot works",
+   "steps": [
+    {
+     "say": "Your Python script keeps asking Telegram: any new messages? This is called polling. When a message arrives, your function decides the reply.",
+     "do": [
+      {
+       "flow": {
+        "items": [
+         "You",
+         "Telegram",
+         "bot.py",
+         "Reply"
+        ],
+        "labels": [
+         "message",
+         "polling"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Create the bot with BotFather",
+   "steps": [
+    {
+     "say": "In Telegram, search for BotFather, the official bot that creates bots. Make sure it has the blue verified tick. Press Start.",
+     "do": [
+      {
+       "browser": {
+        "url": "t.me/BotFather",
+        "heading": "BotFather",
+        "items": [
+         "Start",
+         "/newbot",
+         "/mybots"
+        ],
+        "click": "Start"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Send slash newbot. Give it a display name, then a username that must end in bot, for example my demo one two three bot.",
+     "do": [
+      {
+       "browser": {
+        "url": "t.me/BotFather",
+        "heading": "BotFather",
+        "items": [
+         "/newbot",
+         "Name: My Demo Bot",
+         "Username: my_demo_123_bot"
+        ],
+        "click": "/newbot"
+       }
+      }
+     ]
+    },
+    {
+     "say": "BotFather replies with your token. It is the password of your bot. Copy it, and keep it secret.",
+     "do": [
+      {
+       "browser": {
+        "url": "t.me/BotFather",
+        "heading": "BotFather",
+        "items": [
+         "Done! Use this token:"
+        ],
+        "result": [
+         "123456789:AAF••••••••••••••••",
+         "(yours is longer)"
+        ],
+        "result_title": "Bot token"
+       }
+      },
+      {
+       "tip": {
+        "kind": "warning",
+        "text": "Anyone with your token controls your bot. Never share it or push it to GitHub."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Set up Python",
+   "steps": [
+    {
+     "say": "Install the python telegram bot library.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "pip install python-telegram-bot"
+         },
+         {
+          "out": "Successfully installed python-telegram-bot",
+          "color": "green"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Save the token as an environment variable called TELEGRAM TOKEN, so it is not written inside your code. On Windows, use set x and open a new terminal.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "export TELEGRAM_TOKEN=\"your-token-here\""
+         },
+         {
+          "out": "# Windows:  setx TELEGRAM_TOKEN \"your-token-here\""
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Write the bot",
+   "steps": [
+    {
+     "say": "Create bot dot py. Import Update and the tools we need, and read the token from the environment.",
+     "do": [
+      {
+       "code": {
+        "file": "bot.py",
+        "lines": [
+         "import os",
+         "from telegram import Update",
+         "from telegram.ext import (Application, CommandHandler, ContextTypes,",
+         "                          MessageHandler, filters)",
+         "",
+         "TOKEN = os.environ[\"TELEGRAM_TOKEN\"]",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Handlers are async functions. start runs when someone sends slash start. It reads the user's first name and replies with a greeting.",
+     "do": [
+      {
+       "code": {
+        "file": "bot.py",
+        "lines": [
+         "",
+         "async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):",
+         "    name = update.effective_user.first_name",
+         "    await update.message.reply_text(f\"Hi {name}! Send me any text.\")",
+         "",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "echo runs for every normal text message. It replies with the same text and counts the characters.",
+     "do": [
+      {
+       "code": {
+        "file": "bot.py",
+        "lines": [
+         "async def echo(update: Update, context: ContextTypes.DEFAULT_TYPE):",
+         "    text = update.message.text",
+         "    reply = f\"You said: {text} ({len(text)} characters)\"",
+         "    await update.message.reply_text(reply)",
+         "",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "In main, we build the application with our token, connect start to the start command, connect echo to text messages that are not commands, and start polling.",
+     "do": [
+      {
+       "code": {
+        "file": "bot.py",
+        "lines": [
+         "def main():",
+         "    app = Application.builder().token(TOKEN).build()",
+         "    app.add_handler(CommandHandler(\"start\", start))",
+         "    only_text = filters.TEXT & ~filters.COMMAND",
+         "    app.add_handler(MessageHandler(only_text, echo))",
+         "    print(\"Bot is running... press Ctrl+C to stop\")",
+         "    app.run_polling(allowed_updates=Update.ALL_TYPES)",
+         "",
+         "",
+         "if __name__ == \"__main__\":",
+         "    main()"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Run it",
+   "steps": [
+    {
+     "say": "Run the script. It keeps running and waits for messages. Press control C to stop it.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "python bot.py"
+         },
+         {
+          "out": "Bot is running... press Ctrl+C to stop",
+          "color": "green"
+         }
+        ],
+        "new": true
+       }
+      }
+     ]
+    },
+    {
+     "say": "Open your bot in Telegram and press Start. It greets you by name. Send any text, and it replies.",
+     "do": [
+      {
+       "browser": {
+        "url": "t.me/my_demo_123_bot",
+        "heading": "My Demo Bot",
+        "items": [
+         "/start",
+         "Hi Saurabh! Send me any text.",
+         "hello",
+         "You said: hello (5 characters)"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "The bot only works while the script runs. To keep it online all the time, run it on a server. Next steps: connect it to an AI model, or send yourself alerts.",
+     "do": [
+      {
+       "checklist": {
+        "title": "Try next",
+        "items": [
+         "Add a /help command",
+         "Reply with an AI model",
+         "Send daily alerts",
+         "Run it on a server"
+        ],
+        "done": 0
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "recap_say": "Quick recap. We created a bot with BotFather, kept the token in an environment variable, wrote a start handler and an echo handler, connected them in the application, and ran the bot with polling.",
+ "recap": [
+  "Created the bot with BotFather",
+  "Kept the token secret",
+  "Wrote async handlers",
+  "Connected handlers to commands/text",
+  "Started polling with run_polling"
+ ],
+ "links": [
+  {
+   "label": "BotFather",
+   "url": "https://t.me/BotFather"
+  },
+  {
+   "label": "python-telegram-bot docs",
+   "url": "https://docs.python-telegram-bot.org"
+  },
+  {
+   "label": "Telegram bot tutorial (official)",
+   "url": "https://core.telegram.org/bots/tutorial"
+  }
+ ],
+ "code_files": [
+  {
+   "file": "bot.py",
+   "code": "import os\nfrom telegram import Update\nfrom telegram.ext import (Application, CommandHandler, ContextTypes,\n                          MessageHandler, filters)\n\nTOKEN = os.environ[\"TELEGRAM_TOKEN\"]\n\n\nasync def start(update: Update, context: ContextTypes.DEFAULT_TYPE):\n    name = update.effective_user.first_name\n    await update.message.reply_text(f\"Hi {name}! Send me any text.\")\n\n\nasync def echo(update: Update, context: ContextTypes.DEFAULT_TYPE):\n    text = update.message.text\n    reply = f\"You said: {text} ({len(text)} characters)\"\n    await update.message.reply_text(reply)\n\n\ndef main():\n    app = Application.builder().token(TOKEN).build()\n    app.add_handler(CommandHandler(\"start\", start))\n    only_text = filters.TEXT & ~filters.COMMAND\n    app.add_handler(MessageHandler(only_text, echo))\n    print(\"Bot is running... press Ctrl+C to stop\")\n    app.run_polling(allowed_updates=Update.ALL_TYPES)\n\n\nif __name__ == \"__main__\":\n    main()"
+  }
+ ]
+}

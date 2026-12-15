@@ -1,0 +1,358 @@
+{
+ "title": "AI Agent Part 2: Two Real Tools and a Proper Agent Loop",
+ "yt_title": "Build an AI Agent with Real Tools in Python (Gemini API + Live Weather) - Part 2",
+ "hook_word": "AGENT WITH REAL TOOLS",
+ "hook_sub": "live weather + time, a real agent loop",
+ "hook_line": "Last time our agent used fake data. Today: live weather, two tools, and a loop that keeps going.",
+ "takeaway": "A real agent loops: it keeps calling tools until it has everything it needs, then answers.",
+ "tags": [
+  "ai agent",
+  "gemini api",
+  "function calling",
+  "python",
+  "open-meteo",
+  "agent loop",
+  "ai tools",
+  "tutorial"
+ ],
+ "intro_say": "In part one, our AI agent used fake weather data and only one tool. Today we upgrade it: real live weather from a free API, a second tool for local time, and a proper agent loop that can call many tools.",
+ "chapters": [
+  {
+   "name": "What we upgrade",
+   "steps": [
+    {
+     "say": "Here is the plan. The user asks one question that needs two tools. The model calls both, our code runs them, and the model combines the results into one answer.",
+     "do": [
+      {
+       "flow": {
+        "items": [
+         "Question",
+         "Gemini",
+         "2 tools",
+         "Answer"
+        ],
+        "labels": [
+         "what to call",
+         "results"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "For weather we use Open Meteo. It is free for non commercial use and needs no API key, which makes it perfect for learning.",
+     "do": [
+      {
+       "browser": {
+        "url": "open-meteo.com/en/docs",
+        "heading": "Weather Forecast API",
+        "items": [
+         "Free for non-commercial use",
+         "No API key needed",
+         "Geocoding API"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Set up",
+   "steps": [
+    {
+     "say": "You need the same things as part one: Python, the google genai library, and your GEMINI API KEY. We also install requests to call the weather API.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "pip install -U google-genai requests"
+         },
+         {
+          "out": "Successfully installed google-genai requests",
+          "color": "green"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Create agent2 dot py. Same start as before, plus the two Open Meteo addresses: one to find a city, one for the forecast.",
+     "do": [
+      {
+       "code": {
+        "file": "agent2.py",
+        "lines": [
+         "import requests",
+         "from datetime import datetime",
+         "from zoneinfo import ZoneInfo",
+         "from google import genai",
+         "",
+         "client = genai.Client()  # reads GEMINI_API_KEY",
+         "MODEL = \"gemini-3.8-flash\"",
+         "GEO = \"https://geocoding-api.open-meteo.com/v1/search\"",
+         "METEO = \"https://api.open-meteo.com/v1/forecast\"",
+         "",
+         ""
+        ],
+        "new": true
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Write the two tools",
+   "steps": [
+    {
+     "say": "find city asks the geocoding API for a city name and returns its latitude, longitude and time zone.",
+     "do": [
+      {
+       "code": {
+        "file": "agent2.py",
+        "lines": [
+         "# --- Tool 1 and 2: normal Python functions ---",
+         "def find_city(city):",
+         "    r = requests.get(GEO, params={\"name\": city, \"count\": 1},",
+         "                     timeout=10)",
+         "    return r.json()[\"results\"][0]",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "get weather uses those coordinates to ask for the current temperature and rain. It returns a short text the model can read.",
+     "do": [
+      {
+       "code": {
+        "file": "agent2.py",
+        "lines": [
+         "",
+         "def get_weather(city):",
+         "    p = find_city(city)",
+         "    r = requests.get(METEO, timeout=10, params={",
+         "        \"latitude\": p[\"latitude\"], \"longitude\": p[\"longitude\"],",
+         "        \"current\": \"temperature_2m,precipitation\"})",
+         "    now = r.json()[\"current\"]",
+         "    temp, rain = now[\"temperature_2m\"], now[\"precipitation\"]",
+         "    return f\"{temp}°C, rain {rain} mm\"",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "get local time uses the city's time zone. Then a small dictionary maps each tool name to its Python function.",
+     "do": [
+      {
+       "code": {
+        "file": "agent2.py",
+        "lines": [
+         "",
+         "def get_local_time(city):",
+         "    zone = ZoneInfo(find_city(city)[\"timezone\"])",
+         "    return datetime.now(zone).strftime(\"%H:%M\")",
+         "",
+         "",
+         "FUNCTIONS = {\"get_weather\": get_weather,",
+         "             \"get_local_time\": get_local_time}",
+         ""
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Describe the tools",
+   "steps": [
+    {
+     "say": "Both tools take one input, a city. So a small helper builds the description for each tool, and we keep a list of both.",
+     "do": [
+      {
+       "code": {
+        "file": "agent2.py",
+        "lines": [
+         "",
+         "# --- Describe both tools for the model ---",
+         "def tool(name, description):",
+         "    return {\"type\": \"function\", \"name\": name,",
+         "            \"description\": description,",
+         "            \"parameters\": {\"type\": \"object\",",
+         "                           \"properties\": {\"city\": {\"type\": \"string\"}},",
+         "                           \"required\": [\"city\"]}}",
+         "",
+         "",
+         "tools = [tool(\"get_weather\", \"Temperature and rain in a city\"),",
+         "         tool(\"get_local_time\", \"Current local time in a city\")]",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "The description matters. The model reads it to decide which tool to use, so write it like you would explain it to a person.",
+     "do": [
+      {
+       "tip": {
+        "kind": "tip",
+        "text": "Clear tool descriptions = better tool choices by the model."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "The agent loop",
+   "steps": [
+    {
+     "say": "We ask a question that needs both tools. Then the loop: find tool calls we have not handled yet. If there are none, the model is done.",
+     "do": [
+      {
+       "code": {
+        "file": "agent2.py",
+        "lines": [
+         "# --- The agent loop: repeat until no more tools are needed ---",
+         "question = \"What time is it in Tokyo? Do I need an umbrella there?\"",
+         "interaction = client.interactions.create(",
+         "    model=MODEL, input=question, tools=tools)",
+         "done = set()",
+         "for _ in range(5):  # safety limit",
+         "    calls = [s for s in interaction.steps",
+         "             if s.type == \"function_call\" and s.id not in done]",
+         "    if not calls:",
+         "        break",
+         "    results = []"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "For every call, we run the matching function, print it, and collect the result with the call id. Then we send all results back, linked to the previous interaction.",
+     "do": [
+      {
+       "code": {
+        "file": "agent2.py",
+        "lines": [
+         "    for call in calls:",
+         "        output = FUNCTIONS[call.name](**call.arguments)",
+         "        print(\"Tool:\", call.name, call.arguments, \"->\", output)",
+         "        results.append({\"type\": \"function_result\", \"name\": call.name,",
+         "                        \"call_id\": call.id, \"result\": output})",
+         "        done.add(call.id)",
+         "    interaction = client.interactions.create(",
+         "        model=MODEL, tools=tools, input=results,",
+         "        previous_interaction_id=interaction.id)",
+         "",
+         "print(\"Agent:\", interaction.output_text)"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "The safety limit of five rounds stops the agent from looping forever if something goes wrong. Real agents always have a limit like this.",
+     "do": [
+      {
+       "tip": {
+        "kind": "warning",
+        "text": "Always cap the number of loop rounds in an agent."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Run it",
+   "steps": [
+    {
+     "say": "Run it. The agent calls both tools for Tokyo, gets live data, and then answers. Your numbers will be different, because the weather is real.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "python agent2.py"
+         },
+         {
+          "out": "Tool: get_local_time {'city': 'Tokyo'} -> 14:05",
+          "color": "yellow"
+         },
+         {
+          "out": "Tool: get_weather {'city': 'Tokyo'} -> 12.3°C, rain 0.4 mm",
+          "color": "yellow"
+         },
+         {
+          "out": "Agent: It is 14:05 in Tokyo with light rain, so yes,",
+          "color": "green"
+         },
+         {
+          "out": "take an umbrella.",
+          "color": "green"
+         }
+        ],
+        "new": true
+       }
+      }
+     ]
+    },
+    {
+     "say": "Try other questions, like which is warmer right now, Delhi or London. The model will call the weather tool twice.",
+     "do": [
+      {
+       "checklist": {
+        "title": "Try next",
+        "items": [
+         "Compare two cities",
+         "Add a currency tool",
+         "Ask the user before using a tool",
+         "Turn it into a chat loop"
+        ],
+        "done": 0
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "recap_say": "Quick recap. We connected a free live weather API, wrote two real tools, described them for the model, and built an agent loop that keeps calling tools, with a safety limit, until it can answer.",
+ "recap": [
+  "Used the free Open-Meteo API",
+  "Wrote get_weather and get_local_time",
+  "Described both tools for the model",
+  "Looped until no tool was needed",
+  "Added a safety limit"
+ ],
+ "links": [
+  {
+   "label": "Open-Meteo weather API",
+   "url": "https://open-meteo.com/en/docs"
+  },
+  {
+   "label": "Open-Meteo geocoding API",
+   "url": "https://open-meteo.com/en/docs/geocoding-api"
+  },
+  {
+   "label": "Gemini function calling guide",
+   "url": "https://ai.google.dev/gemini-api/docs/function-calling"
+  }
+ ],
+ "code_files": [
+  {
+   "file": "agent2.py",
+   "code": "import requests\nfrom datetime import datetime\nfrom zoneinfo import ZoneInfo\nfrom google import genai\n\nclient = genai.Client()  # reads GEMINI_API_KEY\nMODEL = \"gemini-3.8-flash\"\nGEO = \"https://geocoding-api.open-meteo.com/v1/search\"\nMETEO = \"https://api.open-meteo.com/v1/forecast\"\n\n\n# --- Tool 1 and 2: normal Python functions ---\ndef find_city(city):\n    r = requests.get(GEO, params={\"name\": city, \"count\": 1},\n                     timeout=10)\n    return r.json()[\"results\"][0]\n\n\ndef get_weather(city):\n    p = find_city(city)\n    r = requests.get(METEO, timeout=10, params={\n        \"latitude\": p[\"latitude\"], \"longitude\": p[\"longitude\"],\n        \"current\": \"temperature_2m,precipitation\"})\n    now = r.json()[\"current\"]\n    temp, rain = now[\"temperature_2m\"], now[\"precipitation\"]\n    return f\"{temp}°C, rain {rain} mm\"\n\n\ndef get_local_time(city):\n    zone = ZoneInfo(find_city(city)[\"timezone\"])\n    return datetime.now(zone).strftime(\"%H:%M\")\n\n\nFUNCTIONS = {\"get_weather\": get_weather,\n             \"get_local_time\": get_local_time}\n\n\n# --- Describe both tools for the model ---\ndef tool(name, description):\n    return {\"type\": \"function\", \"name\": name,\n            \"description\": description,\n            \"parameters\": {\"type\": \"object\",\n                           \"properties\": {\"city\": {\"type\": \"string\"}},\n                           \"required\": [\"city\"]}}\n\n\ntools = [tool(\"get_weather\", \"Temperature and rain in a city\"),\n         tool(\"get_local_time\", \"Current local time in a city\")]\n\n# --- The agent loop: repeat until no more tools are needed ---\nquestion = \"What time is it in Tokyo? Do I need an umbrella there?\"\ninteraction = client.interactions.create(\n    model=MODEL, input=question, tools=tools)\ndone = set()\nfor _ in range(5):  # safety limit\n    calls = [s for s in interaction.steps\n             if s.type == \"function_call\" and s.id not in done]\n    if not calls:\n        break\n    results = []\n    for call in calls:\n        output = FUNCTIONS[call.name](**call.arguments)\n        print(\"Tool:\", call.name, call.arguments, \"->\", output)\n        results.append({\"type\": \"function_result\", \"name\": call.name,\n                        \"call_id\": call.id, \"result\": output})\n        done.add(call.id)\n    interaction = client.interactions.create(\n        model=MODEL, tools=tools, input=results,\n        previous_interaction_id=interaction.id)\n\nprint(\"Agent:\", interaction.output_text)"
+  }
+ ]
+}

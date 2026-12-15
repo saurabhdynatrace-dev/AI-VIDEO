@@ -1,0 +1,319 @@
+{
+ "title": "Web Scraping with Python: requests + BeautifulSoup to CSV",
+ "yt_title": "Web Scraping with Python for Beginners (requests + BeautifulSoup) - Save to CSV",
+ "hook_word": "WEB SCRAPING",
+ "hook_sub": "Python + BeautifulSoup, saved to CSV",
+ "hook_line": "Turn any web page into a clean CSV file with about 30 lines of Python.",
+ "takeaway": "Download the page with requests, find elements with CSS selectors in BeautifulSoup, save rows with csv.",
+ "tags": [
+  "web scraping",
+  "python",
+  "beautifulsoup",
+  "requests",
+  "csv",
+  "scraping tutorial",
+  "data",
+  "beginner"
+ ],
+ "intro_say": "Web scraping means letting Python read a website for you and save the data. Today we scrape book titles, prices and ratings from three pages, and save everything into a CSV file you can open in Excel.",
+ "chapters": [
+  {
+   "name": "The website and the rules",
+   "steps": [
+    {
+     "say": "We use books to scrape dot com. It is a practice website made for learning scraping, with a thousand fake books on fifty pages.",
+     "do": [
+      {
+       "browser": {
+        "url": "books.toscrape.com",
+        "heading": "All products",
+        "items": [
+         "A Light in the Attic",
+         "Tipping the Velvet",
+         "Soumission",
+         "next"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Before scraping any real website, check its terms and its robots dot txt file, do not overload it, and never scrape personal data.",
+     "do": [
+      {
+       "tip": {
+        "kind": "warning",
+        "text": "Scrape politely: read the site's rules, go slow, and skip personal data."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Find the data in the HTML",
+   "steps": [
+    {
+     "say": "Right click a book and choose Inspect. Every book sits inside an article tag with the class product pod.",
+     "do": [
+      {
+       "browser": {
+        "url": "books.toscrape.com",
+        "heading": "Inspect element",
+        "items": [
+         "Inspect",
+         "article.product_pod",
+         "h3 > a  (title)",
+         "p.price_color  (price)"
+        ],
+        "click": "Inspect"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Inside it, the full title is in the title attribute of the link, the price is in a paragraph with class price color, and the rating is a class like star rating Three.",
+     "do": [
+      {
+       "flow": {
+        "items": [
+         "article",
+         "h3 a[title]",
+         "p.price_color",
+         "p.star-rating"
+        ],
+        "labels": [
+         "title",
+         "price",
+         "rating"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Also notice the page addresses: catalogue slash page dash one, page dash two, and so on. That makes it easy to loop over pages.",
+     "do": [
+      {
+       "browser": {
+        "url": "books.toscrape.com/catalogue/page-2.html",
+        "heading": "Page 2 of 50",
+        "items": [
+         "previous",
+         "next"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Write the scraper",
+   "steps": [
+    {
+     "say": "Install the two libraries: requests downloads pages, beautiful soup reads the HTML.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "pip install requests beautifulsoup4"
+         },
+         {
+          "out": "Successfully installed requests beautifulsoup4",
+          "color": "green"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Create scraper dot py. Import the libraries, set the page address with a placeholder for the page number, and make an empty list for the books.",
+     "do": [
+      {
+       "code": {
+        "file": "scraper.py",
+        "lines": [
+         "import csv",
+         "import time",
+         "import requests",
+         "from bs4 import BeautifulSoup",
+         "",
+         "URL = \"https://books.toscrape.com/catalogue/page-{}.html\"",
+         "books = []",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Loop over pages one to three. Download each page, and give the raw bytes to beautiful soup. Using content, not text, keeps the pound sign correct.",
+     "do": [
+      {
+       "code": {
+        "file": "scraper.py",
+        "lines": [
+         "for page in range(1, 4):",
+         "    html = requests.get(URL.format(page), timeout=10).content",
+         "    soup = BeautifulSoup(html, \"html.parser\")"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Select every book card, then pull out the title, the price and the rating word, and add them to our list as a dictionary.",
+     "do": [
+      {
+       "code": {
+        "file": "scraper.py",
+        "lines": [
+         "    for card in soup.select(\"article.product_pod\"):",
+         "        title = card.h3.a[\"title\"]",
+         "        price = card.select_one(\"p.price_color\").text",
+         "        rating = card.select_one(\"p.star-rating\")[\"class\"][1]",
+         "        books.append(",
+         "            {\"title\": title, \"price\": price, \"rating\": rating}",
+         "        )"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Print progress, and wait one second between pages, so we are polite to the website.",
+     "do": [
+      {
+       "code": {
+        "file": "scraper.py",
+        "lines": [
+         "    print(f\"Page {page}: {len(books)} books so far\")",
+         "    time.sleep(1)  # be polite: wait between pages",
+         ""
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Save to CSV",
+   "steps": [
+    {
+     "say": "Finally, open books dot csv, write a header row, and write all the books. The encoding makes sure special characters are saved correctly.",
+     "do": [
+      {
+       "code": {
+        "file": "scraper.py",
+        "lines": [
+         "with open(\"books.csv\", \"w\", newline=\"\", encoding=\"utf-8\") as f:",
+         "    writer = csv.DictWriter(",
+         "        f, fieldnames=[\"title\", \"price\", \"rating\"]",
+         "    )",
+         "    writer.writeheader()",
+         "    writer.writerows(books)",
+         "",
+         "print(\"Saved\", len(books), \"books to books.csv\")"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Run it. Three pages, twenty books each, sixty books saved.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "python scraper.py"
+         },
+         {
+          "out": "Page 1: 20 books so far"
+         },
+         {
+          "out": "Page 2: 40 books so far"
+         },
+         {
+          "out": "Page 3: 60 books so far"
+         },
+         {
+          "out": "Saved 60 books to books.csv",
+          "color": "green"
+         }
+        ],
+        "new": true
+       }
+      }
+     ]
+    },
+    {
+     "say": "Open the CSV in Excel or Google Sheets, and your data is ready to sort, filter and analyse.",
+     "do": [
+      {
+       "checklist": {
+        "title": "books.csv",
+        "items": [
+         "title, price, rating",
+         "A Light in the Attic, £51.77, Three",
+         "Tipping the Velvet, £53.74, One",
+         "... 60 rows"
+        ],
+        "done": 0
+       }
+      }
+     ]
+    },
+    {
+     "say": "Next steps: scrape all fifty pages, clean the price into a number, or follow each book link to get more details.",
+     "do": [
+      {
+       "checklist": {
+        "title": "Try next",
+        "items": [
+         "Scrape all 50 pages",
+         "Turn price into a number",
+         "Open each book page for details",
+         "Load the CSV with pandas"
+        ],
+        "done": 0
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "recap_say": "Quick recap. We inspected the HTML, found the right CSS selectors, looped over pages with requests, parsed them with BeautifulSoup, waited politely, and saved sixty books to a CSV file.",
+ "recap": [
+  "Inspected the page HTML",
+  "Found CSS selectors for each field",
+  "Looped over pages politely",
+  "Parsed with BeautifulSoup",
+  "Saved the rows to books.csv"
+ ],
+ "links": [
+  {
+   "label": "Books to Scrape (practice site)",
+   "url": "https://books.toscrape.com"
+  },
+  {
+   "label": "Beautiful Soup docs",
+   "url": "https://www.crummy.com/software/BeautifulSoup/bs4/doc/"
+  },
+  {
+   "label": "requests docs",
+   "url": "https://requests.readthedocs.io"
+  }
+ ],
+ "code_files": [
+  {
+   "file": "scraper.py",
+   "code": "import csv\nimport time\nimport requests\nfrom bs4 import BeautifulSoup\n\nURL = \"https://books.toscrape.com/catalogue/page-{}.html\"\nbooks = []\n\nfor page in range(1, 4):\n    html = requests.get(URL.format(page), timeout=10).content\n    soup = BeautifulSoup(html, \"html.parser\")\n    for card in soup.select(\"article.product_pod\"):\n        title = card.h3.a[\"title\"]\n        price = card.select_one(\"p.price_color\").text\n        rating = card.select_one(\"p.star-rating\")[\"class\"][1]\n        books.append(\n            {\"title\": title, \"price\": price, \"rating\": rating}\n        )\n    print(f\"Page {page}: {len(books)} books so far\")\n    time.sleep(1)  # be polite: wait between pages\n\nwith open(\"books.csv\", \"w\", newline=\"\", encoding=\"utf-8\") as f:\n    writer = csv.DictWriter(\n        f, fieldnames=[\"title\", \"price\", \"rating\"]\n    )\n    writer.writeheader()\n    writer.writerows(books)\n\nprint(\"Saved\", len(books), \"books to books.csv\")"
+  }
+ ]
+}

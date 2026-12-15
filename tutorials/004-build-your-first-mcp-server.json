@@ -1,0 +1,347 @@
+{
+ "title": "Build Your First MCP Server in Python",
+ "yt_title": "Build Your First MCP Server in Python - Give AI Apps Your Own Tools (Beginner Tutorial)",
+ "hook_word": "YOUR FIRST MCP SERVER",
+ "hook_sub": "give AI apps your own tools",
+ "hook_line": "MCP lets any AI app use your tools. Let's build a server in about 25 lines of Python.",
+ "takeaway": "An MCP server is a small program that offers tools and data to AI apps in one standard way.",
+ "tags": [
+  "mcp",
+  "model context protocol",
+  "mcp server",
+  "python",
+  "ai tools",
+  "claude",
+  "ai agent",
+  "beginner"
+ ],
+ "intro_say": "Everyone is talking about MCP, the Model Context Protocol. It lets AI apps use your own tools and data. Today we build our own MCP server in Python, test it, and understand exactly how it works.",
+ "chapters": [
+  {
+   "name": "What MCP is",
+   "steps": [
+    {
+     "say": "Think of MCP like a USB port for AI. Instead of writing a different plugin for every AI app, you build one MCP server, and any app that speaks MCP can use it.",
+     "do": [
+      {
+       "big": {
+        "text": "MCP = USB for AI",
+        "sub": "one server, many AI apps"
+       }
+      }
+     ]
+    },
+    {
+     "say": "The AI app is the client. Your server offers tools the AI can call, and resources it can read.",
+     "do": [
+      {
+       "flow": {
+        "items": [
+         "AI app",
+         "MCP client",
+         "Your server",
+         "Your tools"
+        ],
+        "labels": [
+         "asks",
+         "MCP protocol"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Set up",
+   "steps": [
+    {
+     "say": "Install the official MCP Python SDK. The c l i extra adds the mcp command we use for testing.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "pip install \"mcp[cli]\""
+         },
+         {
+          "out": "Successfully installed mcp",
+          "color": "green"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Check the version. This tutorial uses version two of the SDK, where the server class is called MCP Server.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "mcp version"
+         },
+         {
+          "out": "MCP version 2.x"
+         }
+        ]
+       }
+      },
+      {
+       "tip": {
+        "kind": "warning",
+        "text": "Older tutorials use FastMCP. In version 2 it was renamed to MCPServer."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Write the server",
+   "steps": [
+    {
+     "say": "Create server dot py. We import MCP Server, give our server a name, and keep a simple list for notes.",
+     "do": [
+      {
+       "code": {
+        "file": "server.py",
+        "lines": [
+         "from mcp.server import MCPServer",
+         "",
+         "mcp = MCPServer(\"Notes\")",
+         "notes = []",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Our first tool. The at mcp dot tool decorator turns a normal function into a tool. The type hints and the docstring tell the AI what the tool does and what input it needs.",
+     "do": [
+      {
+       "code": {
+        "file": "server.py",
+        "lines": [
+         "",
+         "@mcp.tool()",
+         "def add_note(text: str) -> str:",
+         "    \"\"\"Save a short note.\"\"\"",
+         "    notes.append(text)",
+         "    return f\"Saved. You have {len(notes)} notes.\"",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "A second tool lists all notes. And a resource, which is data the app can read, gives the note count.",
+     "do": [
+      {
+       "code": {
+        "file": "server.py",
+        "lines": [
+         "",
+         "@mcp.tool()",
+         "def list_notes() -> list[str]:",
+         "    \"\"\"Return all saved notes.\"\"\"",
+         "    return notes",
+         "",
+         "",
+         "@mcp.resource(\"notes://count\")",
+         "def note_count() -> str:",
+         "    \"\"\"How many notes are saved.\"\"\"",
+         "    return str(len(notes))",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "At the bottom we start the server. By default it talks over standard input and output, which is how desktop AI apps launch local servers.",
+     "do": [
+      {
+       "code": {
+        "file": "server.py",
+        "lines": [
+         "",
+         "if __name__ == \"__main__\":",
+         "    mcp.run()"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Test it",
+   "steps": [
+    {
+     "say": "The quickest test is a tiny client in Python. Create test client dot py. It connects to our server, lists the tools, and calls them like an AI app would.",
+     "do": [
+      {
+       "code": {
+        "file": "test_client.py",
+        "lines": [
+         "import asyncio",
+         "from mcp import Client",
+         "from server import mcp",
+         "",
+         "",
+         "async def main():",
+         "    async with Client(mcp) as client:",
+         "        tools = await client.list_tools()",
+         "        print(\"Tools:\", [t.name for t in tools.tools])",
+         "        result = await client.call_tool(",
+         "            \"add_note\", {\"text\": \"Buy milk\"}",
+         "        )",
+         "        print(result.content[0].text)",
+         "        result = await client.call_tool(\"list_notes\", {})",
+         "        print(result.content[0].text)",
+         "",
+         "",
+         "asyncio.run(main())"
+        ],
+        "new": true
+       }
+      }
+     ]
+    },
+    {
+     "say": "Run it. We see both tools, the note is saved, and the list comes back. Our server works.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "python test_client.py"
+         },
+         {
+          "out": "Tools: ['add_note', 'list_notes']"
+         },
+         {
+          "out": "Saved. You have 1 notes.",
+          "color": "green"
+         },
+         {
+          "out": "Buy milk"
+         }
+        ],
+        "new": true
+       }
+      }
+     ]
+    },
+    {
+     "say": "You can also open the visual MCP Inspector with mcp dev. It needs Node js installed, and lets you click your tools in the browser.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "mcp dev server.py"
+         },
+         {
+          "out": "# opens the MCP Inspector in your browser"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Use it in an AI app",
+   "steps": [
+    {
+     "say": "To use your server in the Claude desktop app, run mcp install with your file. Restart the app, and your tools appear.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "mcp install server.py"
+         },
+         {
+          "out": "# then restart the Claude desktop app"
+         }
+        ],
+        "new": true
+       }
+      }
+     ]
+    },
+    {
+     "say": "Now you can just say, save a note: buy milk, and the AI calls your add note tool by itself.",
+     "do": [
+      {
+       "flow": {
+        "items": [
+         "You",
+         "AI app",
+         "add_note()",
+         "Saved"
+        ],
+        "labels": [
+         "save a note"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Next steps: connect real things, like your database, your files, or an API. Any Python function can become a tool.",
+     "do": [
+      {
+       "checklist": {
+        "title": "Try next",
+        "items": [
+         "Save notes to a file",
+         "Add a search tool",
+         "Connect your database",
+         "Call a real API"
+        ],
+        "done": 0
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "recap_say": "Quick recap. MCP lets AI apps use your tools. We installed the SDK, wrote a server with two tools and a resource, tested it with a Python client, and installed it into an AI app.",
+ "recap": [
+  "MCP = one standard way to give AI tools",
+  "Installed mcp[cli]",
+  "Wrote tools with @mcp.tool()",
+  "Added a resource",
+  "Tested with a Python client",
+  "Installed it into an AI app"
+ ],
+ "links": [
+  {
+   "label": "MCP Python SDK",
+   "url": "https://github.com/modelcontextprotocol/python-sdk"
+  },
+  {
+   "label": "Model Context Protocol docs",
+   "url": "https://modelcontextprotocol.io"
+  }
+ ],
+ "code_files": [
+  {
+   "file": "server.py",
+   "code": "from mcp.server import MCPServer\n\nmcp = MCPServer(\"Notes\")\nnotes = []\n\n\n@mcp.tool()\ndef add_note(text: str) -> str:\n    \"\"\"Save a short note.\"\"\"\n    notes.append(text)\n    return f\"Saved. You have {len(notes)} notes.\"\n\n\n@mcp.tool()\ndef list_notes() -> list[str]:\n    \"\"\"Return all saved notes.\"\"\"\n    return notes\n\n\n@mcp.resource(\"notes://count\")\ndef note_count() -> str:\n    \"\"\"How many notes are saved.\"\"\"\n    return str(len(notes))\n\n\nif __name__ == \"__main__\":\n    mcp.run()"
+  },
+  {
+   "file": "test_client.py",
+   "code": "import asyncio\nfrom mcp import Client\nfrom server import mcp\n\n\nasync def main():\n    async with Client(mcp) as client:\n        tools = await client.list_tools()\n        print(\"Tools:\", [t.name for t in tools.tools])\n        result = await client.call_tool(\n            \"add_note\", {\"text\": \"Buy milk\"}\n        )\n        print(result.content[0].text)\n        result = await client.call_tool(\"list_notes\", {})\n        print(result.content[0].text)\n\n\nasyncio.run(main())"
+  }
+ ]
+}

@@ -1,0 +1,330 @@
+{
+ "title": "Run a Python Script on a Schedule for Free with GitHub Actions",
+ "yt_title": "Run Python Automatically Every Day for Free with GitHub Actions (Cron Schedule Tutorial)",
+ "hook_word": "PYTHON ON AUTOPILOT",
+ "hook_sub": "free daily runs with GitHub Actions",
+ "hook_line": "Your laptop can stay off. GitHub can run your Python script every day, for free.",
+ "takeaway": "A workflow file with a cron schedule runs your script on GitHub's computers and can save the results back to your repo.",
+ "tags": [
+  "github actions",
+  "python automation",
+  "cron",
+  "schedule python script",
+  "github",
+  "free automation",
+  "devops",
+  "beginner"
+ ],
+ "intro_say": "What if your Python script ran every morning by itself, even when your laptop is off? GitHub Actions can do that for free. Today we log the weather every day into a CSV file, fully automatic. This is exactly how this channel's own videos are made.",
+ "chapters": [
+  {
+   "name": "The idea",
+   "steps": [
+    {
+     "say": "GitHub Actions gives you a fresh computer in the cloud. A small file tells it when to start, what to install, and which script to run.",
+     "do": [
+      {
+       "flow": {
+        "items": [
+         "Schedule",
+         "GitHub runner",
+         "Your script",
+         "Saved result"
+        ],
+        "labels": [
+         "every day",
+         "python",
+         "git push"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "You need a free GitHub account and a repository. Create one on github dot com slash new.",
+     "do": [
+      {
+       "browser": {
+        "url": "github.com/new",
+        "heading": "Create a new repository",
+        "items": [
+         "Create repository",
+         "Public",
+         "Add a README file"
+        ],
+        "click": "Create repository"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "The Python script",
+   "steps": [
+    {
+     "say": "Our script asks the free Open Meteo API for the current weather in New Delhi.",
+     "do": [
+      {
+       "code": {
+        "file": "weather_log.py",
+        "lines": [
+         "import csv",
+         "import os",
+         "from datetime import datetime, timezone",
+         "import requests",
+         "",
+         "# 1. Get the current weather (New Delhi)",
+         "r = requests.get(\"https://api.open-meteo.com/v1/forecast\", params={",
+         "    \"latitude\": 28.61, \"longitude\": 77.21,",
+         "    \"current\": \"temperature_2m,precipitation\"}, timeout=10)",
+         "now = r.json()[\"current\"]",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Then it adds one row to weather log dot csv, with the time, the temperature and the rain. If the file is new, it writes a header first.",
+     "do": [
+      {
+       "code": {
+        "file": "weather_log.py",
+        "lines": [
+         "# 2. Add one new row to a CSV file",
+         "new_file = not os.path.exists(\"weather_log.csv\")",
+         "with open(\"weather_log.csv\", \"a\", newline=\"\") as f:",
+         "    writer = csv.writer(f)",
+         "    if new_file:",
+         "        writer.writerow([\"run_time_utc\", \"temp_c\", \"rain_mm\"])",
+         "    stamp = datetime.now(timezone.utc).isoformat(timespec=\"minutes\")",
+         "    writer.writerow([stamp, now[\"temperature_2m\"],",
+         "                     now[\"precipitation\"]])",
+         "print(\"Logged:\", now)"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Upload weather log dot py to your repository with Add file, Upload files.",
+     "do": [
+      {
+       "browser": {
+        "url": "github.com/you/my-repo",
+        "heading": "my-repo",
+        "items": [
+         "Add file",
+         "Upload files",
+         "Create new file"
+        ],
+        "click": "Upload files"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "The workflow file",
+   "steps": [
+    {
+     "say": "Workflow files live in a special folder: dot github slash workflows. Create a new file there called daily dot yml.",
+     "do": [
+      {
+       "browser": {
+        "url": "github.com/you/my-repo/new/main",
+        "heading": "New file",
+        "items": [
+         ".github/workflows/daily.yml",
+         "Commit changes"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "The on section says when to run. The cron line means minute seventeen, hour three, every day. Cron times are in UTC, so that is eight forty seven in the morning in India. Workflow dispatch adds a manual Run button.",
+     "do": [
+      {
+       "code": {
+        "file": "daily.yml",
+        "lines": [
+         "name: Daily weather log",
+         "",
+         "on:",
+         "  schedule:",
+         "    - cron: \"17 3 * * *\"   # every day 03:17 UTC = 08:47 IST",
+         "  workflow_dispatch:       # adds a \"Run workflow\" button",
+         ""
+        ],
+        "new": true
+       }
+      }
+     ]
+    },
+    {
+     "say": "Permissions contents write lets the job save files back into your repository.",
+     "do": [
+      {
+       "code": {
+        "file": "daily.yml",
+        "lines": [
+         "permissions:",
+         "  contents: write          # lets the job save files to the repo",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "The job: start an Ubuntu machine, check out your code, install Python and requests, and run the script.",
+     "do": [
+      {
+       "code": {
+        "file": "daily.yml",
+        "lines": [
+         "jobs:",
+         "  log:",
+         "    runs-on: ubuntu-latest",
+         "    steps:",
+         "      - uses: actions/checkout@v7",
+         "      - uses: actions/setup-python@v7",
+         "        with:",
+         "          python-version: \"3.12\"",
+         "      - run: pip install requests",
+         "      - run: python weather_log.py"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "The last step saves the updated CSV back into the repository with git commit and push. If nothing changed, it just prints nothing new.",
+     "do": [
+      {
+       "code": {
+        "file": "daily.yml",
+        "lines": [
+         "      - name: Save the CSV back to the repo",
+         "        run: |",
+         "          git config user.name \"github-actions[bot]\"",
+         "          git config user.email \"github-actions@github.com\"",
+         "          git add weather_log.csv",
+         "          git commit -m \"Daily weather log\" || echo \"Nothing new\"",
+         "          git push"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Run and check",
+   "steps": [
+    {
+     "say": "Do not wait until tomorrow. Open the Actions tab, pick Daily weather log, and press Run workflow to test it now.",
+     "do": [
+      {
+       "browser": {
+        "url": "github.com/you/my-repo/actions",
+        "heading": "Daily weather log",
+        "items": [
+         "Run workflow",
+         "All workflows"
+        ],
+        "click": "Run workflow"
+       }
+      }
+     ]
+    },
+    {
+     "say": "After about a minute, the run turns green, and weather log dot csv appears in your repository with its first row.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "out": "Run python weather_log.py"
+         },
+         {
+          "out": "Logged: {'temperature_2m': 18.4, 'precipitation': 0.0}",
+          "color": "green"
+         },
+         {
+          "out": "[main 1a2b3c4] Daily weather log"
+         }
+        ],
+        "new": true,
+        "title": "GitHub Actions log"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Three things to know. Scheduled runs can start a little late when GitHub is busy, especially at the top of the hour, so pick an odd minute. And in public repositories, schedules pause after sixty days with no activity.",
+     "do": [
+      {
+       "tip": {
+        "kind": "note",
+        "text": "Use an odd minute like 17, not 0. Keep the repo active."
+       }
+      }
+     ]
+    },
+    {
+     "say": "Next steps: change the city, log a stock price, or send yourself a daily message. Any script can run on autopilot.",
+     "do": [
+      {
+       "checklist": {
+        "title": "Try next",
+        "items": [
+         "Log another city",
+         "Send yourself an email or Telegram",
+         "Make a weekly report",
+         "Store a secret API key in Secrets"
+        ],
+        "done": 0
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "recap_say": "Quick recap. We wrote a Python script, added a workflow file with a cron schedule and a manual button, gave it permission to save, tested it with Run workflow, and now it runs every day for free.",
+ "recap": [
+  "Wrote weather_log.py",
+  "Added .github/workflows/daily.yml",
+  "cron is in UTC",
+  "Saved results with git push",
+  "Tested with Run workflow"
+ ],
+ "links": [
+  {
+   "label": "GitHub Actions: schedule event",
+   "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule"
+  },
+  {
+   "label": "Open-Meteo API",
+   "url": "https://open-meteo.com/en/docs"
+  },
+  {
+   "label": "crontab.guru (cron helper)",
+   "url": "https://crontab.guru"
+  }
+ ],
+ "code_files": [
+  {
+   "file": "weather_log.py",
+   "code": "import csv\nimport os\nfrom datetime import datetime, timezone\nimport requests\n\n# 1. Get the current weather (New Delhi)\nr = requests.get(\"https://api.open-meteo.com/v1/forecast\", params={\n    \"latitude\": 28.61, \"longitude\": 77.21,\n    \"current\": \"temperature_2m,precipitation\"}, timeout=10)\nnow = r.json()[\"current\"]\n\n# 2. Add one new row to a CSV file\nnew_file = not os.path.exists(\"weather_log.csv\")\nwith open(\"weather_log.csv\", \"a\", newline=\"\") as f:\n    writer = csv.writer(f)\n    if new_file:\n        writer.writerow([\"run_time_utc\", \"temp_c\", \"rain_mm\"])\n    stamp = datetime.now(timezone.utc).isoformat(timespec=\"minutes\")\n    writer.writerow([stamp, now[\"temperature_2m\"],\n                     now[\"precipitation\"]])\nprint(\"Logged:\", now)"
+  },
+  {
+   "file": ".github/workflows/daily.yml",
+   "code": "name: Daily weather log\n\non:\n  schedule:\n    - cron: \"17 3 * * *\"   # every day 03:17 UTC = 08:47 IST\n  workflow_dispatch:       # adds a \"Run workflow\" button\n\npermissions:\n  contents: write          # lets the job save files to the repo\n\njobs:\n  log:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - uses: actions/setup-python@v7\n        with:\n          python-version: \"3.12\"\n      - run: pip install requests\n      - run: python weather_log.py\n      - name: Save the CSV back to the repo\n        run: |\n          git config user.name \"github-actions[bot]\"\n          git config user.email \"github-actions@github.com\"\n          git add weather_log.csv\n          git commit -m \"Daily weather log\" || echo \"Nothing new\"\n          git push"
+  }
+ ]
+}

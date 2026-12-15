@@ -1,0 +1,281 @@
+{
+ "title": "Build a Data Dashboard with Streamlit in Python",
+ "yt_title": "Build a Data Dashboard in Python with Streamlit (CSV to Web App in 30 Lines)",
+ "hook_word": "STREAMLIT DASHBOARD",
+ "hook_sub": "a CSV becomes a live web app",
+ "hook_line": "No HTML, no JavaScript. Turn a CSV into an interactive dashboard with 30 lines of Python.",
+ "takeaway": "Streamlit runs your script top to bottom on every click, so widgets, metrics and charts are just Python lines.",
+ "tags": [
+  "streamlit",
+  "python",
+  "dashboard",
+  "data visualization",
+  "pandas",
+  "web app",
+  "data analysis",
+  "beginner"
+ ],
+ "intro_say": "Want to share your data analysis as a real web app, without learning web development? Streamlit turns a Python script into an interactive dashboard. Today: upload a CSV, filter by region, and see metrics and charts update live.",
+ "chapters": [
+  {
+   "name": "How Streamlit works",
+   "steps": [
+    {
+     "say": "Every Streamlit line draws something on the page: a title, a button, a chart. When the user clicks anything, Streamlit simply runs your script again from top to bottom.",
+     "do": [
+      {
+       "flow": {
+        "items": [
+         "app.py",
+         "streamlit run",
+         "Web page"
+        ],
+        "labels": [
+         "Python only"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "We reuse the sales CSV from our Excel video: date, region, product, units and price.",
+     "do": [
+      {
+       "checklist": {
+        "title": "sales.csv",
+        "items": [
+         "date, region, product, units, price",
+         "2026-09-01, North, Laptop, 3, 45000",
+         "... hundreds of rows"
+        ],
+        "done": 0
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Set up",
+   "steps": [
+    {
+     "say": "Install Streamlit and pandas.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "pip install streamlit pandas"
+         },
+         {
+          "out": "Successfully installed streamlit pandas",
+          "color": "green"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Create app dot py. Set a wide layout and a title.",
+     "do": [
+      {
+       "code": {
+        "file": "app.py",
+        "lines": [
+         "import pandas as pd",
+         "import streamlit as st",
+         "",
+         "st.set_page_config(page_title=\"Sales Dashboard\", layout=\"wide\")",
+         "st.title(\"Sales Dashboard\")",
+         ""
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Upload and filter",
+   "steps": [
+    {
+     "say": "The file uploader adds an upload box. Until the user uploads a file, we show a hint, and st dot stop ends the script there.",
+     "do": [
+      {
+       "code": {
+        "file": "app.py",
+        "lines": [
+         "file = st.file_uploader(\"Upload a sales CSV\", type=\"csv\")",
+         "if file is None:",
+         "    st.info(",
+         "        \"Upload a CSV with date, region, units and price columns.\"",
+         "    )",
+         "    st.stop()",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Read the uploaded CSV with pandas and add a revenue column, just like normal pandas code.",
+     "do": [
+      {
+       "code": {
+        "file": "app.py",
+        "lines": [
+         "df = pd.read_csv(file, parse_dates=[\"date\"])",
+         "df[\"revenue\"] = df[\"units\"] * df[\"price\"]",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "A multi select lets the user pick regions. We keep only those rows. Every time the selection changes, everything below updates.",
+     "do": [
+      {
+       "code": {
+        "file": "app.py",
+        "lines": [
+         "all_regions = sorted(df[\"region\"].unique())",
+         "regions = st.multiselect(",
+         "    \"Region\", all_regions, default=all_regions",
+         ")",
+         "df = df[df[\"region\"].isin(regions)]",
+         ""
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Metrics and charts",
+   "steps": [
+    {
+     "say": "Three columns with big metric cards: total revenue, units sold, and number of orders.",
+     "do": [
+      {
+       "code": {
+        "file": "app.py",
+        "lines": [
+         "c1, c2, c3 = st.columns(3)",
+         "c1.metric(\"Revenue\", f\"{df['revenue'].sum():,.0f}\")",
+         "c2.metric(\"Units sold\", f\"{df['units'].sum():,}\")",
+         "c3.metric(\"Orders\", len(df))",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Then a line chart of revenue per day, a bar chart per region, and the data table. Each chart is one line.",
+     "do": [
+      {
+       "code": {
+        "file": "app.py",
+        "lines": [
+         "st.subheader(\"Revenue per day\")",
+         "st.line_chart(df.groupby(\"date\")[\"revenue\"].sum())",
+         "st.subheader(\"Revenue per region\")",
+         "st.bar_chart(df.groupby(\"region\")[\"revenue\"].sum())",
+         "st.dataframe(df)"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Run it",
+   "steps": [
+    {
+     "say": "Run it with streamlit run, not python. It opens in your browser at localhost, port eight five zero one.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "streamlit run app.py"
+         },
+         {
+          "out": "You can now view your Streamlit app in your browser."
+         },
+         {
+          "out": "Local URL: http://localhost:8501",
+          "color": "green"
+         }
+        ],
+        "new": true
+       }
+      }
+     ]
+    },
+    {
+     "say": "Upload the CSV. The metrics and charts appear. Remove a region from the filter, and everything recalculates instantly.",
+     "do": [
+      {
+       "browser": {
+        "url": "localhost:8501",
+        "heading": "Sales Dashboard",
+        "items": [
+         "Browse files",
+         "Region: North, South, East, West",
+         "Revenue · Units sold · Orders"
+        ],
+        "click": "Browse files"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Next steps: add a date range filter, or deploy it for free on Streamlit Community Cloud, so anyone can open it with a link.",
+     "do": [
+      {
+       "checklist": {
+        "title": "Try next",
+        "items": [
+         "Add a date range filter",
+         "Add a product filter",
+         "Download filtered data as CSV",
+         "Deploy on Streamlit Community Cloud"
+        ],
+        "done": 0
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "recap_say": "Quick recap. We built a Streamlit app with a file uploader, a region filter, metric cards, a line chart, a bar chart and a data table, and ran it in the browser with streamlit run.",
+ "recap": [
+  "st.file_uploader for the CSV",
+  "st.multiselect to filter",
+  "st.metric cards",
+  "Line and bar charts",
+  "Run with: streamlit run app.py"
+ ],
+ "links": [
+  {
+   "label": "Streamlit docs",
+   "url": "https://docs.streamlit.io"
+  },
+  {
+   "label": "Streamlit Community Cloud",
+   "url": "https://streamlit.io/cloud"
+  }
+ ],
+ "code_files": [
+  {
+   "file": "app.py",
+   "code": "import pandas as pd\nimport streamlit as st\n\nst.set_page_config(page_title=\"Sales Dashboard\", layout=\"wide\")\nst.title(\"Sales Dashboard\")\n\nfile = st.file_uploader(\"Upload a sales CSV\", type=\"csv\")\nif file is None:\n    st.info(\n        \"Upload a CSV with date, region, units and price columns.\"\n    )\n    st.stop()\n\ndf = pd.read_csv(file, parse_dates=[\"date\"])\ndf[\"revenue\"] = df[\"units\"] * df[\"price\"]\n\nall_regions = sorted(df[\"region\"].unique())\nregions = st.multiselect(\n    \"Region\", all_regions, default=all_regions\n)\ndf = df[df[\"region\"].isin(regions)]\n\nc1, c2, c3 = st.columns(3)\nc1.metric(\"Revenue\", f\"{df['revenue'].sum():,.0f}\")\nc2.metric(\"Units sold\", f\"{df['units'].sum():,}\")\nc3.metric(\"Orders\", len(df))\n\nst.subheader(\"Revenue per day\")\nst.line_chart(df.groupby(\"date\")[\"revenue\"].sum())\nst.subheader(\"Revenue per region\")\nst.bar_chart(df.groupby(\"region\")[\"revenue\"].sum())\nst.dataframe(df)"
+  }
+ ]
+}

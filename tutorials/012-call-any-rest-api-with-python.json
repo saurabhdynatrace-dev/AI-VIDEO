@@ -1,0 +1,285 @@
+{
+ "title": "Call Any REST API with Python: GET, POST, JSON and Errors",
+ "yt_title": "How to Call Any REST API with Python (requests) - GET, POST, JSON, Error Handling",
+ "hook_word": "REST API + PYTHON",
+ "hook_sub": "GET, POST, JSON and error handling",
+ "hook_line": "Every app talks through APIs. Learn the four things you need to use any of them from Python.",
+ "takeaway": "requests.get and requests.post send requests; .json() turns the reply into Python; raise_for_status and timeouts handle problems.",
+ "tags": [
+  "rest api",
+  "python requests",
+  "api tutorial",
+  "json",
+  "http",
+  "python",
+  "backend",
+  "beginner"
+ ],
+ "intro_say": "Weather, payments, AI, maps: every modern app talks through APIs. Once you know how to call one API from Python, you can call almost all of them. Today we learn GET, POST, JSON, and proper error handling.",
+ "chapters": [
+  {
+   "name": "What an API call is",
+   "steps": [
+    {
+     "say": "Your code sends a request to a web address, called an endpoint. The server sends back a status code and data, usually in JSON format.",
+     "do": [
+      {
+       "flow": {
+        "items": [
+         "Your code",
+         "Request",
+         "Server",
+         "JSON reply"
+        ],
+        "labels": [
+         "GET or POST",
+         "HTTP",
+         "status + data"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "We practise with JSON Placeholder, a free fake API for learning. Open slash posts slash one in your browser: that JSON is exactly what Python will receive.",
+     "do": [
+      {
+       "browser": {
+        "url": "jsonplaceholder.typicode.com/posts/1",
+        "heading": "JSON response",
+        "items": [
+         "\"userId\": 1",
+         "\"id\": 1",
+         "\"title\": \"sunt aut facere...\"",
+         "\"body\": \"...\""
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Set up",
+   "steps": [
+    {
+     "say": "Install requests, the most popular library for HTTP in Python.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "pip install requests"
+         },
+         {
+          "out": "Successfully installed requests",
+          "color": "green"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Create api basics dot py, import requests, and keep the base address in one variable.",
+     "do": [
+      {
+       "code": {
+        "file": "api_basics.py",
+        "lines": [
+         "import requests",
+         "",
+         "BASE = \"https://jsonplaceholder.typicode.com\"",
+         ""
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "GET requests",
+   "steps": [
+    {
+     "say": "A GET request reads data. Status code two hundred means OK. Then dot json turns the JSON text into a Python dictionary, so we can read the title.",
+     "do": [
+      {
+       "code": {
+        "file": "api_basics.py",
+        "lines": [
+         "# 1. GET one item",
+         "r = requests.get(f\"{BASE}/posts/1\", timeout=10)",
+         "print(r.status_code)  # 200 means OK",
+         "post = r.json()  # JSON text -> Python dict",
+         "print(post[\"title\"])",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Most APIs accept query parameters, like filters. Pass them as a dictionary with params, and requests builds the question mark part of the address for you.",
+     "do": [
+      {
+       "code": {
+        "file": "api_basics.py",
+        "lines": [
+         "# 2. GET with query parameters (?userId=1)",
+         "r = requests.get(",
+         "    f\"{BASE}/posts\", params={\"userId\": 1}, timeout=10",
+         ")",
+         "posts = r.json()  # a list of dicts",
+         "print(len(posts), \"posts by user 1\")",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Always add a timeout. Without it, your program can wait forever if the server does not answer.",
+     "do": [
+      {
+       "tip": {
+        "kind": "warning",
+        "text": "Always pass timeout=10 (seconds) to every request."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "POST requests",
+   "steps": [
+    {
+     "say": "POST sends new data. Pass a dictionary with json equals, and requests converts it to JSON. Status two hundred one means created.",
+     "do": [
+      {
+       "code": {
+        "file": "api_basics.py",
+        "lines": [
+         "# 3. POST: send new data as JSON",
+         "new = {\"title\": \"Hello\", \"body\": \"My first API post\", \"userId\": 1}",
+         "r = requests.post(f\"{BASE}/posts\", json=new, timeout=10)",
+         "print(r.status_code, r.json())  # 201 = created",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "JSON Placeholder only pretends to save it, and replies with a new id of one hundred one. Real APIs would store it, and usually need an API key in the headers.",
+     "do": [
+      {
+       "tip": {
+        "kind": "note",
+        "text": "Real APIs: send your key in headers, e.g. headers={\"Authorization\": ...}."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Handle errors",
+   "steps": [
+    {
+     "say": "Things go wrong: a missing item, a server problem, no internet. raise for status turns error codes like four hundred four into a Python error, and we catch network problems separately.",
+     "do": [
+      {
+       "code": {
+        "file": "api_basics.py",
+        "lines": [
+         "# 4. Handle errors properly",
+         "try:",
+         "    r = requests.get(f\"{BASE}/posts/99999\", timeout=10)",
+         "    r.raise_for_status()  # turns 4xx / 5xx into an error",
+         "except requests.exceptions.HTTPError as e:",
+         "    print(\"HTTP error:\", e)",
+         "except requests.exceptions.RequestException as e:",
+         "    print(\"Network problem:\", e)"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Run the whole script and read each line of the output.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "python api_basics.py"
+         },
+         {
+          "out": "200"
+         },
+         {
+          "out": "sunt aut facere repellat provident occaecati..."
+         },
+         {
+          "out": "10 posts by user 1"
+         },
+         {
+          "out": "201 {'title': 'Hello', 'body': 'My first API post', 'userId': 1, 'id': 101}"
+         },
+         {
+          "out": "HTTP error: 404 Client Error: Not Found for url: .../posts/99999",
+          "color": "red"
+         }
+        ],
+        "new": true
+       }
+      }
+     ]
+    },
+    {
+     "say": "Next steps: use a real API, like the free Open Meteo weather API from our agent video, or the GitHub API.",
+     "do": [
+      {
+       "checklist": {
+        "title": "Try next",
+        "items": [
+         "Call the Open-Meteo weather API",
+         "Use an API key in headers",
+         "Save API results to CSV",
+         "Retry when a request fails"
+        ],
+        "done": 0
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "recap_say": "Quick recap. GET reads data, params adds filters, POST sends JSON, dot json turns replies into Python, timeouts stop endless waiting, and raise for status with try except handles errors.",
+ "recap": [
+  "requests.get + .json()",
+  "params for query filters",
+  "requests.post with json=",
+  "Always use a timeout",
+  "raise_for_status + try/except"
+ ],
+ "links": [
+  {
+   "label": "JSONPlaceholder guide",
+   "url": "https://jsonplaceholder.typicode.com/guide/"
+  },
+  {
+   "label": "requests quickstart",
+   "url": "https://requests.readthedocs.io/en/latest/user/quickstart/"
+  }
+ ],
+ "code_files": [
+  {
+   "file": "api_basics.py",
+   "code": "import requests\n\nBASE = \"https://jsonplaceholder.typicode.com\"\n\n# 1. GET one item\nr = requests.get(f\"{BASE}/posts/1\", timeout=10)\nprint(r.status_code)  # 200 means OK\npost = r.json()  # JSON text -> Python dict\nprint(post[\"title\"])\n\n# 2. GET with query parameters (?userId=1)\nr = requests.get(\n    f\"{BASE}/posts\", params={\"userId\": 1}, timeout=10\n)\nposts = r.json()  # a list of dicts\nprint(len(posts), \"posts by user 1\")\n\n# 3. POST: send new data as JSON\nnew = {\"title\": \"Hello\", \"body\": \"My first API post\", \"userId\": 1}\nr = requests.post(f\"{BASE}/posts\", json=new, timeout=10)\nprint(r.status_code, r.json())  # 201 = created\n\n# 4. Handle errors properly\ntry:\n    r = requests.get(f\"{BASE}/posts/99999\", timeout=10)\n    r.raise_for_status()  # turns 4xx / 5xx into an error\nexcept requests.exceptions.HTTPError as e:\n    print(\"HTTP error:\", e)\nexcept requests.exceptions.RequestException as e:\n    print(\"Network problem:\", e)"
+  }
+ ]
+}

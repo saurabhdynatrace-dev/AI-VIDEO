@@ -1,0 +1,343 @@
+{
+ "title": "Chat with Your PDF: Build a Simple RAG Chatbot in Python",
+ "yt_title": "Chat With Your PDF Using Python + Gemini API (RAG Tutorial for Beginners)",
+ "hook_word": "CHAT WITH YOUR PDF",
+ "hook_sub": "a simple RAG chatbot in Python",
+ "hook_line": "AI models don't know your documents. RAG fixes that. Let's build it in about 50 lines.",
+ "takeaway": "RAG = cut the document into chunks, find the chunks closest to the question, and give only those to the model.",
+ "tags": [
+  "rag",
+  "chat with pdf",
+  "gemini api",
+  "python",
+  "embeddings",
+  "rag tutorial",
+  "ai project",
+  "beginner"
+ ],
+ "intro_say": "Can an AI answer questions about your own PDF, like a policy document or your study notes? Yes. The trick is called RAG. Today we will build it in Python, step by step, in about fifty lines.",
+ "chapters": [
+  {
+   "name": "What RAG is",
+   "steps": [
+    {
+     "say": "The problem: an AI model has never seen your PDF, and you cannot paste a two hundred page file into every question. RAG solves this.",
+     "do": [
+      {
+       "big": {
+        "text": "RAG",
+        "sub": "Retrieval Augmented Generation"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Here is the idea. We cut the PDF into small chunks. When you ask a question, we find the few chunks that match it best, and send only those to the model with your question.",
+     "do": [
+      {
+       "flow": {
+        "items": [
+         "Your PDF",
+         "Chunks",
+         "Best 3 chunks",
+         "Gemini",
+         "Answer"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "To find matching chunks, we turn text into lists of numbers called embeddings. Texts with similar meaning get similar numbers. That is the magic of search by meaning.",
+     "do": [
+      {
+       "tip": {
+        "kind": "note",
+        "text": "Embedding = a list of numbers that captures the meaning of a text."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Set up",
+   "steps": [
+    {
+     "say": "You need a Gemini API key from Google AI Studio. If you watched our first agent video, you already have one saved as GEMINI API KEY.",
+     "do": [
+      {
+       "browser": {
+        "url": "aistudio.google.com/api-keys",
+        "heading": "API keys",
+        "items": [
+         "Create API key",
+         "Your projects"
+        ],
+        "click": "Create API key"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Install three libraries: google genai for Gemini, pypdf to read the PDF, and numpy for the maths.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "pip install -U google-genai pypdf numpy"
+         },
+         {
+          "out": "Successfully installed google-genai pypdf numpy",
+          "color": "green"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Put any PDF in the same folder and name it notes dot pdf. A company policy, a manual, or your class notes all work.",
+     "do": [
+      {
+       "checklist": {
+        "title": "Your folder",
+        "items": [
+         "notes.pdf  (your document)",
+         "rag.py  (we write this now)"
+        ],
+        "done": 1
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Read and chunk the PDF",
+   "steps": [
+    {
+     "say": "Create rag dot py. We import numpy, the PDF reader and genai, create the client, and pick two models: one for embeddings and one for answers.",
+     "do": [
+      {
+       "code": {
+        "file": "rag.py",
+        "lines": [
+         "import numpy as np",
+         "from pypdf import PdfReader",
+         "from google import genai",
+         "",
+         "client = genai.Client()  # reads GEMINI_API_KEY",
+         "EMBED = \"gemini-embedding-001\"",
+         "MODEL = \"gemini-3.8-flash\"",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Now read every page of the PDF, join the text, and cut it into chunks of about two hundred words each.",
+     "do": [
+      {
+       "code": {
+        "file": "rag.py",
+        "lines": [
+         "# 1. Read the PDF and cut it into chunks of about 200 words",
+         "reader = PdfReader(\"notes.pdf\")",
+         "text = \" \".join(",
+         "    page.extract_text() or \"\" for page in reader.pages",
+         ")",
+         "words = text.split()",
+         "chunks = [",
+         "    \" \".join(words[i : i + 200])",
+         "    for i in range(0, len(words), 200)",
+         "]",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Why chunks? Small pieces make the search precise, and we only send a little text to the model, which is faster and cheaper.",
+     "do": [
+      {
+       "tip": {
+        "kind": "tip",
+        "text": "Two hundred words is a good start. Try 100 to 400 and compare the answers."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Embed and search",
+   "steps": [
+    {
+     "say": "This function turns a list of texts into embeddings, one hundred at a time. Then we normalise every vector, so we can compare them with a simple dot product.",
+     "do": [
+      {
+       "code": {
+        "file": "rag.py",
+        "lines": [
+         "",
+         "# 2. Turn text into numbers (embeddings)",
+         "def embed(texts):",
+         "    vecs = []",
+         "    for i in range(0, len(texts), 100):",
+         "        res = client.models.embed_content(",
+         "            model=EMBED, contents=texts[i : i + 100]",
+         "        )",
+         "        vecs += [e.values for e in res.embeddings]",
+         "    vecs = np.array(vecs)",
+         "    return vecs / np.linalg.norm(vecs, axis=1, keepdims=True)",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "We embed all chunks once. Then we embed the question, score every chunk against it, and keep the three best.",
+     "do": [
+      {
+       "code": {
+        "file": "rag.py",
+        "lines": [
+         "",
+         "chunk_vecs = embed(chunks)",
+         "",
+         "# 3. Find the 3 chunks closest to the question",
+         "question = \"What is the refund policy?\"",
+         "q_vec = embed([question])[0]",
+         "scores = chunk_vecs @ q_vec",
+         "best = np.argsort(scores)[::-1][:3]",
+         "context = \"\\n---\\n\".join(chunks[i] for i in best)",
+         ""
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "A higher score means the chunk is closer in meaning to the question. That is our retrieval step, the R in RAG.",
+     "do": [
+      {
+       "flow": {
+        "items": [
+         "Question",
+         "Embedding",
+         "Compare",
+         "Top 3"
+        ],
+        "labels": [
+         "embed",
+         "dot product",
+         "sort"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Ask Gemini and run it",
+   "steps": [
+    {
+     "say": "Finally we build a prompt with only those chunks and the question, and tell the model to say I don't know if the answer is not there. This stops it from making things up.",
+     "do": [
+      {
+       "code": {
+        "file": "rag.py",
+        "lines": [
+         "# 4. Ask Gemini to answer ONLY from those chunks",
+         "prompt = (",
+         "    \"Answer using only this context. If the answer is not there, \"",
+         "    \"say you don't know.\\n\\n\"",
+         "    + context",
+         "    + \"\\n\\nQuestion: \"",
+         "    + question",
+         ")",
+         "answer = client.interactions.create(model=MODEL, input=prompt)",
+         "print(answer.output_text)"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Run it. The answer now comes from your own document. Your exact words will differ.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "cmd": "python rag.py"
+         },
+         {
+          "out": "Refunds are possible within 30 days of purchase,",
+          "color": "white"
+         },
+         {
+          "out": "if the product is unused. (from your PDF)",
+          "color": "white"
+         }
+        ],
+        "new": true
+       }
+      }
+     ]
+    },
+    {
+     "say": "To ask another question, change the question line and run it again. Next steps: save the embeddings to a file so you embed the PDF only once, and wrap it in a chat loop.",
+     "do": [
+      {
+       "checklist": {
+        "title": "Try next",
+        "items": [
+         "Save embeddings to a file",
+         "Ask questions in a loop",
+         "Support many PDFs",
+         "Show which page the answer came from"
+        ],
+        "done": 0
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "recap_say": "Quick recap. We cut the PDF into chunks, turned them into embeddings, found the chunks closest to the question, and asked Gemini to answer only from them. That is RAG.",
+ "recap": [
+  "Read the PDF with pypdf",
+  "Cut the text into chunks",
+  "Turned chunks into embeddings",
+  "Found the 3 closest chunks",
+  "Answered only from those chunks"
+ ],
+ "links": [
+  {
+   "label": "Get a Gemini API key",
+   "url": "https://aistudio.google.com/api-keys"
+  },
+  {
+   "label": "Gemini embeddings guide",
+   "url": "https://ai.google.dev/gemini-api/docs/embeddings"
+  },
+  {
+   "label": "pypdf docs",
+   "url": "https://pypdf.readthedocs.io"
+  }
+ ],
+ "code_files": [
+  {
+   "file": "rag.py",
+   "code": "import numpy as np\nfrom pypdf import PdfReader\nfrom google import genai\n\nclient = genai.Client()  # reads GEMINI_API_KEY\nEMBED = \"gemini-embedding-001\"\nMODEL = \"gemini-3.8-flash\"\n\n# 1. Read the PDF and cut it into chunks of about 200 words\nreader = PdfReader(\"notes.pdf\")\ntext = \" \".join(\n    page.extract_text() or \"\" for page in reader.pages\n)\nwords = text.split()\nchunks = [\n    \" \".join(words[i : i + 200])\n    for i in range(0, len(words), 200)\n]\n\n\n# 2. Turn text into numbers (embeddings)\ndef embed(texts):\n    vecs = []\n    for i in range(0, len(texts), 100):\n        res = client.models.embed_content(\n            model=EMBED, contents=texts[i : i + 100]\n        )\n        vecs += [e.values for e in res.embeddings]\n    vecs = np.array(vecs)\n    return vecs / np.linalg.norm(vecs, axis=1, keepdims=True)\n\n\nchunk_vecs = embed(chunks)\n\n# 3. Find the 3 chunks closest to the question\nquestion = \"What is the refund policy?\"\nq_vec = embed([question])[0]\nscores = chunk_vecs @ q_vec\nbest = np.argsort(scores)[::-1][:3]\ncontext = \"\\n---\\n\".join(chunks[i] for i in best)\n\n# 4. Ask Gemini to answer ONLY from those chunks\nprompt = (\n    \"Answer using only this context. If the answer is not there, \"\n    \"say you don't know.\\n\\n\"\n    + context\n    + \"\\n\\nQuestion: \"\n    + question\n)\nanswer = client.interactions.create(model=MODEL, input=prompt)\nprint(answer.output_text)"
+  }
+ ]
+}
