@@ -1,0 +1,552 @@
+{
+ "title": "How Mainframes Work: Why Banks Still Use Them for Millions of Transactions",
+ "yt_title": "How Mainframes Work - Why Banks Still Run on Them (CICS, COBOL, Db2, JCL Explained)",
+ "hook_word": "INSIDE A MAINFRAME",
+ "hook_sub": "how banks process millions of transactions",
+ "hook_line": "In 1991 someone predicted the last mainframe would be switched off by 1996. Today they still run most big banks. Here's how they work.",
+ "takeaway": "Online payments run as CICS transactions (COBOL + Db2) in milliseconds; at night, JCL batch jobs process millions of accounts. Reliability is built into the hardware.",
+ "tags": [
+  "mainframe",
+  "how mainframes work",
+  "cobol",
+  "cics",
+  "db2",
+  "jcl",
+  "ibm z17",
+  "banking technology"
+ ],
+ "intro_say": "In nineteen ninety one, a famous tech writer predicted the last mainframe would be switched off by nineteen ninety six. That never happened. If you used a bank card today, a mainframe probably helped. So what is inside one, and how does it process a payment? Let's open it up, with real code.",
+ "chapters": [
+  {
+   "name": "You used a mainframe today",
+   "steps": [
+    {
+     "say": "According to IBM, forty five of the top fifty banks, four of the top five airlines, and sixty seven of the Fortune one hundred use the mainframe as their core platform.",
+     "do": [
+      {
+       "checklist": {
+        "title": "Who runs on mainframes (IBM)",
+        "items": [
+         "45 of the top 50 banks",
+         "4 of the top 5 airlines",
+         "7 of the top 10 global retailers",
+         "67 of the Fortune 100"
+        ],
+        "done": 4
+       }
+      }
+     ]
+    },
+    {
+     "say": "Why? Banks need three things at the same time: huge volume, almost zero downtime, and strong security. Mainframes are built for exactly that.",
+     "do": [
+      {
+       "big": {
+        "text": "Volume · Uptime · Security",
+        "sub": "the three things a bank cannot compromise on"
+       }
+      }
+     ]
+    },
+    {
+     "say": "In this video we follow one card payment through a mainframe, look at the real COBOL code, and then see the night batch job that updates millions of accounts.",
+     "do": [
+      {
+       "checklist": {
+        "title": "Roadmap",
+        "items": [
+         "What is inside a modern mainframe",
+         "The software stack",
+         "One card payment, step by step",
+         "The night batch job",
+         "Why banks do not just move to the cloud"
+        ],
+        "done": 0
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Inside a modern mainframe",
+   "steps": [
+    {
+     "say": "Forget the old picture of a room full of tape drives. IBM's current model, the z17, was announced in twenty twenty five, and looks like a row of tall black server racks.",
+     "do": [
+      {
+       "big": {
+        "text": "IBM z17",
+        "sub": "announced April 2025"
+       }
+      }
+     ]
+    },
+    {
+     "say": "It runs on the Telum two processor: eight cores per chip at five point five gigahertz, and it can hold up to sixty four terabytes of memory.",
+     "do": [
+      {
+       "checklist": {
+        "title": "IBM z17 in numbers",
+        "items": [
+         "Telum II chip: 8 cores at 5.5 GHz",
+         "Up to 64 TB of memory",
+         "AI accelerator on every chip",
+         "450 billion AI inferences a day"
+        ],
+        "done": 4
+       }
+      }
+     ]
+    },
+    {
+     "say": "That AI part matters for banks. IBM says the z17 can run more than four hundred fifty billion AI inference operations a day, with a one millisecond response time, for example to check every card payment for fraud while it happens.",
+     "do": [
+      {
+       "tip": {
+        "kind": "note",
+        "text": "The fraud check runs inside the same machine as the payment, so the data never leaves the system."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "The software stack",
+   "steps": [
+    {
+     "say": "A mainframe runs its own operating system, usually z slash OS. On top of it run a few famous pieces of software. Let's meet them.",
+     "do": [
+      {
+       "flow": {
+        "items": [
+         "z/OS",
+         "CICS",
+         "COBOL",
+         "Db2",
+         "JCL"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "CICS runs online transactions: the fast, small requests like a card payment. COBOL is the language most of the business logic is written in. Db2 is the database. And JCL describes batch jobs that run large amounts of work, often at night.",
+     "do": [
+      {
+       "checklist": {
+        "title": "Who does what",
+        "items": [
+         "z/OS: the operating system",
+         "CICS: runs online transactions",
+         "COBOL: the business logic",
+         "Db2: the database (SQL)",
+         "JCL: describes batch jobs"
+        ],
+        "done": 0
+       }
+      }
+     ]
+    },
+    {
+     "say": "Remember this split, because it is the key idea: online work during the day, in milliseconds, and batch work that crunches millions of records at once.",
+     "do": [
+      {
+       "flow": {
+        "items": [
+         "Online (CICS)",
+         "vs",
+         "Batch (JCL)"
+        ],
+        "labels": [
+         "milliseconds",
+         "millions of rows"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "One card payment, step by step",
+   "steps": [
+    {
+     "say": "You tap your card in a shop. The request goes through the card network to your bank, and arrives at CICS with a transaction ID of up to four characters. CICS looks up that ID to know which program to run.",
+     "do": [
+      {
+       "flow": {
+        "items": [
+         "Card tap",
+         "Card network",
+         "CICS",
+         "PAYMENT",
+         "Db2"
+        ],
+        "labels": [
+         "route",
+         "TRANSID",
+         "COBOL",
+         "SQL"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Here is a simplified version of that COBOL program. Every COBOL program has divisions. The data division declares a balance field, and the linkage section is the data CICS passes in: account, amount, and a place for the result.",
+     "do": [
+      {
+       "code": {
+        "file": "PAYMENT.cbl",
+        "lines": [
+         "       IDENTIFICATION DIVISION.",
+         "       PROGRAM-ID. PAYMENT.",
+         "      * CICS online program: approve or decline one card payment",
+         "       DATA DIVISION.",
+         "       WORKING-STORAGE SECTION.",
+         "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+         "       01  WS-BALANCE        PIC S9(9)V99 COMP-3.",
+         "       LINKAGE SECTION.",
+         "       01  DFHCOMMAREA.",
+         "           05 CA-ACCT-ID     PIC X(10).",
+         "           05 CA-AMOUNT      PIC S9(9)V99 COMP-3.",
+         "           05 CA-RESULT      PIC X(8)."
+        ],
+        "new": true,
+        "language": "cobol"
+       }
+      }
+     ]
+    },
+    {
+     "say": "The procedure division does the work. Embedded SQL reads the balance from Db2 for this account.",
+     "do": [
+      {
+       "code": {
+        "file": "PAYMENT.cbl",
+        "lines": [
+         "       PROCEDURE DIVISION.",
+         "           EXEC SQL",
+         "               SELECT BALANCE INTO :WS-BALANCE",
+         "               FROM ACCOUNTS",
+         "               WHERE ACCT_ID = :CA-ACCT-ID",
+         "           END-EXEC"
+        ],
+        "language": "cobol"
+       }
+      }
+     ]
+    },
+    {
+     "say": "If the money is there, a second SQL statement takes the amount off the balance, and the result becomes approved. Otherwise, declined.",
+     "do": [
+      {
+       "code": {
+        "file": "PAYMENT.cbl",
+        "lines": [
+         "           IF SQLCODE = 0 AND WS-BALANCE >= CA-AMOUNT",
+         "               EXEC SQL",
+         "                   UPDATE ACCOUNTS",
+         "                   SET BALANCE = BALANCE - :CA-AMOUNT",
+         "                   WHERE ACCT_ID = :CA-ACCT-ID",
+         "               END-EXEC",
+         "               MOVE 'APPROVED' TO CA-RESULT",
+         "           ELSE",
+         "               MOVE 'DECLINED' TO CA-RESULT",
+         "           END-IF"
+        ],
+        "language": "cobol"
+       }
+      }
+     ]
+    },
+    {
+     "say": "SYNCPOINT commits the change, so the money is moved fully or not at all. Then RETURN sends the answer back. In real banks this whole trip usually takes a fraction of a second.",
+     "do": [
+      {
+       "code": {
+        "file": "PAYMENT.cbl",
+        "lines": [
+         "           EXEC CICS SYNCPOINT END-EXEC",
+         "           EXEC CICS RETURN END-EXEC."
+        ],
+        "language": "cobol"
+       }
+      },
+      {
+       "tip": {
+        "kind": "note",
+        "text": "Real payment programs also log, check limits and run fraud scoring. This is the core idea, simplified."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "The night batch job",
+   "steps": [
+    {
+     "say": "Now the second half of a bank's day. When online traffic is low, batch jobs process every account: interest, statements, reports. Here is a COBOL batch program that adds monthly interest.",
+     "do": [
+      {
+       "code": {
+        "file": "INTCALC.cbl",
+        "lines": [
+         "       IDENTIFICATION DIVISION.",
+         "       PROGRAM-ID. INTCALC.",
+         "      * Nightly batch: add monthly interest to every account",
+         "       ENVIRONMENT DIVISION.",
+         "       INPUT-OUTPUT SECTION.",
+         "       FILE-CONTROL.",
+         "           SELECT ACCT-IN  ASSIGN TO ACCTIN.",
+         "           SELECT ACCT-OUT ASSIGN TO ACCTOUT."
+        ],
+        "new": true,
+        "language": "cobol"
+       }
+      }
+     ]
+    },
+    {
+     "say": "The file section describes each record: a ten character account ID and a balance with two decimals. Working storage holds the interest rate, a counter, and an end of file flag.",
+     "do": [
+      {
+       "code": {
+        "file": "INTCALC.cbl",
+        "lines": [
+         "       DATA DIVISION.",
+         "       FILE SECTION.",
+         "       FD  ACCT-IN.",
+         "       01  IN-REC.",
+         "           05 IN-ACCT-ID     PIC X(10).",
+         "           05 IN-BALANCE     PIC 9(9)V99.",
+         "       FD  ACCT-OUT.",
+         "       01  OUT-REC.",
+         "           05 OUT-ACCT-ID    PIC X(10).",
+         "           05 OUT-BALANCE    PIC 9(9)V99.",
+         "       WORKING-STORAGE SECTION.",
+         "       01  WS-EOF            PIC X      VALUE 'N'.",
+         "       01  WS-RATE           PIC V9999  VALUE .0035.",
+         "       01  WS-COUNT          PIC 9(9)   VALUE ZERO."
+        ],
+        "language": "cobol"
+       }
+      }
+     ]
+    },
+    {
+     "say": "The main loop reads every record until the end of the file. For each one, it calls add interest. At the end, it prints how many accounts were updated.",
+     "do": [
+      {
+       "code": {
+        "file": "INTCALC.cbl",
+        "lines": [
+         "       PROCEDURE DIVISION.",
+         "           OPEN INPUT ACCT-IN OUTPUT ACCT-OUT",
+         "           PERFORM UNTIL WS-EOF = 'Y'",
+         "               READ ACCT-IN",
+         "                   AT END MOVE 'Y' TO WS-EOF",
+         "                   NOT AT END PERFORM ADD-INTEREST",
+         "               END-READ",
+         "           END-PERFORM",
+         "           CLOSE ACCT-IN ACCT-OUT",
+         "           DISPLAY 'ACCOUNTS UPDATED: ' WS-COUNT",
+         "           STOP RUN."
+        ],
+        "language": "cobol"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Add interest multiplies the balance by one plus the rate, rounds it, and writes the new record. Simple code, but it can run over millions of accounts in one go.",
+     "do": [
+      {
+       "code": {
+        "file": "INTCALC.cbl",
+        "lines": [
+         "       ADD-INTEREST.",
+         "           MOVE IN-ACCT-ID TO OUT-ACCT-ID",
+         "           COMPUTE OUT-BALANCE ROUNDED =",
+         "               IN-BALANCE * (1 + WS-RATE)",
+         "           WRITE OUT-REC",
+         "           ADD 1 TO WS-COUNT."
+        ],
+        "language": "cobol"
+       }
+      }
+     ]
+    },
+    {
+     "say": "The program does not know which files to read. That is the job of JCL. This job runs the program, and the DD lines connect the names in the code, ACCTIN and ACCTOUT, to real datasets on disk.",
+     "do": [
+      {
+       "code": {
+        "file": "NIGHTINT.jcl",
+        "lines": [
+         "//NIGHTINT JOB (BANK),'NIGHTLY INTEREST',CLASS=A,MSGCLASS=X",
+         "//* Runs every night, after the online day closes",
+         "//STEP1    EXEC PGM=INTCALC",
+         "//STEPLIB  DD DSN=BANK.PROD.LOADLIB,DISP=SHR",
+         "//ACCTIN   DD DSN=BANK.ACCOUNTS.MASTER,DISP=SHR",
+         "//ACCTOUT  DD DSN=BANK.ACCOUNTS.NEW,",
+         "//            DISP=(NEW,CATLG,DELETE),",
+         "//            SPACE=(CYL,(50,10)),",
+         "//            DCB=(RECFM=FB,LRECL=21)",
+         "//SYSOUT   DD SYSOUT=*"
+        ],
+        "new": true,
+        "language": "jcl"
+       }
+      }
+     ]
+    },
+    {
+     "say": "When the job finishes, the operator checks the job output. I ran this exact program on two test accounts: one thousand became one thousand and three fifty, with the rate of zero point three five percent.",
+     "do": [
+      {
+       "terminal": {
+        "lines": [
+         {
+          "out": "STEP1  PGM=INTCALC"
+         },
+         {
+          "out": "ACCOUNTS UPDATED: 000000002",
+          "color": "green"
+         },
+         {
+          "out": "# new balances in BANK.ACCOUNTS.NEW:"
+         },
+         {
+          "out": "ACC0000001   1000.00  ->   1003.50"
+         },
+         {
+          "out": "ACC0000002  12345.50  ->  12388.71"
+         }
+        ],
+        "new": true,
+        "title": "Job output"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Why banks don't just move to the cloud",
+   "steps": [
+    {
+     "say": "First, reliability. With Parallel Sysplex, up to thirty two mainframe systems can work together as one. If one fails, the others carry on.",
+     "do": [
+      {
+       "flow": {
+        "items": [
+         "System 1",
+         "System 2",
+         "System 3"
+        ],
+        "labels": [
+         "shared work",
+         "shared work"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Second, risk. A big bank can have tens of millions of lines of COBOL that have worked correctly for decades. Rewriting all of it is expensive, slow, and one bug can stop payments.",
+     "do": [
+      {
+       "tip": {
+        "kind": "tip",
+        "text": "Most banks modernise step by step: new apps in the cloud, calling the mainframe through APIs."
+       }
+      }
+     ]
+    },
+    {
+     "say": "And mainframes are not stuck in the past. IBM says modern tools like Python, Git and VS Code also run in the IBM Z world. Mainframe and cloud usually work together, not against each other.",
+     "do": [
+      {
+       "flow": {
+        "items": [
+         "Mobile app",
+         "Cloud API",
+         "Mainframe"
+        ],
+        "labels": [
+         "REST",
+         "CICS / Db2"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "For your career, this is an interesting niche. Fewer young developers learn COBOL and CICS, but banks still need them. If you want to try, IBM offers free learning through its Z Xplore program.",
+     "do": [
+      {
+       "checklist": {
+        "title": "Try next",
+        "items": [
+         "Learn COBOL basics (GnuCOBOL is free)",
+         "Try IBM Z Xplore (free mainframe access)",
+         "Learn SQL for Db2",
+         "Comment the next topic you want!"
+        ],
+        "done": 0
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "recap_say": "Quick recap. Most big banks still run on mainframes. A card payment is a CICS transaction running COBOL with Db2 in milliseconds. At night, JCL batch jobs process millions of accounts. And reliability, security and risk explain why banks keep them.",
+ "recap": [
+  "45 of the top 50 banks use mainframes (IBM)",
+  "z17: Telum II, up to 64 TB memory, on-chip AI",
+  "Online: CICS + COBOL + Db2",
+  "Batch: JCL jobs run COBOL over millions of records",
+  "Parallel Sysplex: many systems act as one"
+ ],
+ "links": [
+  {
+   "label": "IBM: What is a mainframe?",
+   "url": "https://www.ibm.com/think/topics/mainframe"
+  },
+  {
+   "label": "IBM z17 announcement",
+   "url": "https://newsroom.ibm.com/z17"
+  },
+  {
+   "label": "CICS transaction flow (IBM docs)",
+   "url": "https://www.ibm.com/docs/en/SSGMCP_5.6.0/tuning/transaction_flow.html"
+  },
+  {
+   "label": "IBM Z Xplore (free learning)",
+   "url": "https://www.ibm.com/z/resources/zxplore"
+  },
+  {
+   "label": "GnuCOBOL (free COBOL compiler)",
+   "url": "https://gnucobol.sourceforge.io"
+  }
+ ],
+ "code_files": [
+  {
+   "file": "PAYMENT.cbl (simplified CICS + Db2)",
+   "code": "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. PAYMENT.\n      * CICS online program: approve or decline one card payment\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           EXEC SQL INCLUDE SQLCA END-EXEC.\n       01  WS-BALANCE        PIC S9(9)V99 COMP-3.\n       LINKAGE SECTION.\n       01  DFHCOMMAREA.\n           05 CA-ACCT-ID     PIC X(10).\n           05 CA-AMOUNT      PIC S9(9)V99 COMP-3.\n           05 CA-RESULT      PIC X(8).\n       PROCEDURE DIVISION.\n           EXEC SQL\n               SELECT BALANCE INTO :WS-BALANCE\n               FROM ACCOUNTS\n               WHERE ACCT_ID = :CA-ACCT-ID\n           END-EXEC\n           IF SQLCODE = 0 AND WS-BALANCE >= CA-AMOUNT\n               EXEC SQL\n                   UPDATE ACCOUNTS\n                   SET BALANCE = BALANCE - :CA-AMOUNT\n                   WHERE ACCT_ID = :CA-ACCT-ID\n               END-EXEC\n               MOVE 'APPROVED' TO CA-RESULT\n           ELSE\n               MOVE 'DECLINED' TO CA-RESULT\n           END-IF\n           EXEC CICS SYNCPOINT END-EXEC\n           EXEC CICS RETURN END-EXEC."
+  },
+  {
+   "file": "INTCALC.cbl (batch)",
+   "code": "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. INTCALC.\n      * Nightly batch: add monthly interest to every account\n       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n           SELECT ACCT-IN  ASSIGN TO ACCTIN.\n           SELECT ACCT-OUT ASSIGN TO ACCTOUT.\n       DATA DIVISION.\n       FILE SECTION.\n       FD  ACCT-IN.\n       01  IN-REC.\n           05 IN-ACCT-ID     PIC X(10).\n           05 IN-BALANCE     PIC 9(9)V99.\n       FD  ACCT-OUT.\n       01  OUT-REC.\n           05 OUT-ACCT-ID    PIC X(10).\n           05 OUT-BALANCE    PIC 9(9)V99.\n       WORKING-STORAGE SECTION.\n       01  WS-EOF            PIC X      VALUE 'N'.\n       01  WS-RATE           PIC V9999  VALUE .0035.\n       01  WS-COUNT          PIC 9(9)   VALUE ZERO.\n       PROCEDURE DIVISION.\n           OPEN INPUT ACCT-IN OUTPUT ACCT-OUT\n           PERFORM UNTIL WS-EOF = 'Y'\n               READ ACCT-IN\n                   AT END MOVE 'Y' TO WS-EOF\n                   NOT AT END PERFORM ADD-INTEREST\n               END-READ\n           END-PERFORM\n           CLOSE ACCT-IN ACCT-OUT\n           DISPLAY 'ACCOUNTS UPDATED: ' WS-COUNT\n           STOP RUN.\n       ADD-INTEREST.\n           MOVE IN-ACCT-ID TO OUT-ACCT-ID\n           COMPUTE OUT-BALANCE ROUNDED =\n               IN-BALANCE * (1 + WS-RATE)\n           WRITE OUT-REC\n           ADD 1 TO WS-COUNT."
+  },
+  {
+   "file": "NIGHTINT.jcl",
+   "code": "//NIGHTINT JOB (BANK),'NIGHTLY INTEREST',CLASS=A,MSGCLASS=X\n//* Runs every night, after the online day closes\n//STEP1    EXEC PGM=INTCALC\n//STEPLIB  DD DSN=BANK.PROD.LOADLIB,DISP=SHR\n//ACCTIN   DD DSN=BANK.ACCOUNTS.MASTER,DISP=SHR\n//ACCTOUT  DD DSN=BANK.ACCOUNTS.NEW,\n//            DISP=(NEW,CATLG,DELETE),\n//            SPACE=(CYL,(50,10)),\n//            DCB=(RECFM=FB,LRECL=21)\n//SYSOUT   DD SYSOUT=*"
+  }
+ ]
+}
