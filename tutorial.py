@@ -4,7 +4,7 @@
 # 1) takes the next script from tutorials/ that has not been made yet (checked against earlier "tut-" GitHub Releases)
 # 2) Kokoro voice (same voice as the other videos) reads it
 # 3) Manim draws the tutorial (tutorial_scene.py) - browser steps, code editor, terminal, checklists, chapter screens
-# 4) the same soft "Wallpaper" music -> YouTube (chapters, links + full code in the description, thumbnail)
+# 4) the same soft "Wallpaper" music -> LinkedIn post with the video (YouTube optional: chapters, links + code)
 # If the folder has no new script, the run stops without making a video.
 import os, sys, re, json, time, subprocess, glob, urllib.parse
 import requests
@@ -168,6 +168,78 @@ def upload_youtube(video, title, description, privacy):
     return vid
 
 
+# ---------------- 6. LINKEDIN (personal profile, secret LINKEDIN_TOKEN) ----------------
+# one post per tutorial: a proper post built from the script + the video itself (native LinkedIn video)
+LI_VERSIONS = ["202611", "202610", "202609", "202608", "202606", "202604"]
+
+
+def li_text(t):
+    return re.sub(r"([\\|{}@\[\]()<>#*_~])", r"\\\1", t)
+
+
+def linkedin_wanted():
+    return os.environ.get("LINKEDIN_POST", "yes").strip().lower() in ("yes", "true", "1", "auto")
+
+
+def linkedin_text(spec, code_url=""):
+    steps = "\n".join(f"✅ {c['name']}" for c in spec["chapters"][:7])
+    tags = []
+    for t in spec.get("tags", []) + ["python", "tutorial", "learning"]:
+        t = re.sub(r"[^A-Za-z0-9]", "", t)
+        if t and t.lower() not in [x.lower() for x in tags]: tags.append(t)
+    parts = [f"🚀 {spec['title']}", spec.get("hook_line", ""), f"In this video:\n{steps}"]
+    if spec.get("takeaway"): parts.append(f"💡 {spec['takeaway']}")
+    if code_url and spec.get("code_files"): parts.append(f"💻 Full code + links: {code_url}")
+    parts.append("👇 What should I build next? Tell me in the comments.")
+    body = "\n\n".join(x for x in parts if x) + "\n\n"
+    return (li_text(body) + " ".join("{hashtag|\\#|%s}" % t for t in tags[:6]))[:2990]
+
+
+def post_linkedin(video, spec, code_url=""):
+    tok = os.environ.get("LINKEDIN_TOKEN", "").strip()
+    if not tok:
+        print("LINKEDIN_TOKEN missing -> not posting to LinkedIn"); return None
+    auth = {"Authorization": f"Bearer {tok}"}
+    me = requests.get("https://api.linkedin.com/v2/userinfo", headers=auth, timeout=30)
+    if me.status_code == 401:
+        print("LinkedIn token expired -> make a new one and update the LINKEDIN_TOKEN secret"); return None
+    me.raise_for_status()
+    author = "urn:li:person:" + me.json()["sub"]
+    data = open(video, "rb").read()
+    last = None
+    for ver in LI_VERSIONS:
+        h = {**auth, "LinkedIn-Version": ver, "X-Restli-Protocol-Version": "2.0.0", "Content-Type": "application/json"}
+        r = requests.post("https://api.linkedin.com/rest/videos?action=initializeUpload", headers=h, timeout=60, json={
+            "initializeUploadRequest": {"owner": author, "fileSizeBytes": len(data), "uploadCaptions": False, "uploadThumbnail": False}})
+        if r.status_code in (400, 426) and "version" in r.text.lower():
+            last = r.text[:150]; continue
+        r.raise_for_status()
+        v = r.json()["value"]
+        etags = []
+        for part in v["uploadInstructions"]:
+            up = requests.put(part["uploadUrl"], data=data[part["firstByte"]: part["lastByte"] + 1], timeout=300,
+                              headers={"Content-Type": "application/octet-stream"})
+            up.raise_for_status()
+            etags.append(up.headers.get("ETag", "").strip('"'))
+        requests.post("https://api.linkedin.com/rest/videos?action=finalizeUpload", headers=h, timeout=60, json={
+            "finalizeUploadRequest": {"video": v["video"], "uploadToken": v.get("uploadToken", ""), "uploadedPartIds": etags}}).raise_for_status()
+        for _ in range(60):                      # longer videos need more processing time
+            st = requests.get("https://api.linkedin.com/rest/videos/" + urllib.parse.quote(v["video"], safe=""), headers=h, timeout=30)
+            status = st.json().get("status", "") if st.ok else ""
+            if status == "AVAILABLE": break
+            if status == "PROCESSING_FAILED": raise RuntimeError("LinkedIn could not process the video")
+            time.sleep(10)
+        p = requests.post("https://api.linkedin.com/rest/posts", headers=h, timeout=60, json={
+            "author": author, "commentary": linkedin_text(spec, code_url), "visibility": "PUBLIC",
+            "distribution": {"feedDistribution": "MAIN_FEED", "targetEntities": [], "thirdPartyDistributionChannels": []},
+            "content": {"media": {"title": spec["title"][:200], "id": v["video"]}},
+            "lifecycleState": "PUBLISHED", "isReshareDisabledByAuthor": False})
+        p.raise_for_status()
+        print(f"posted to LinkedIn: {p.headers.get('x-restli-id', 'ok')}")
+        return p.headers.get("x-restli-id")
+    raise RuntimeError(f"no LinkedIn API version accepted: {last}")
+
+
 # ---------------- RUN ----------------
 path = pick_script()
 if not path:
@@ -234,3 +306,10 @@ if os.environ.get("YT_UPLOAD", "").lower() in ("yes", "true", "1"):
         upload_youtube(final, TITLE, DESC, os.environ.get("YT_PRIVACY", "public") or "public")
     except Exception as e:
         print("YouTube upload failed (video is still saved):", str(e)[:300])
+if linkedin_wanted():
+    repo, run_id = os.environ.get("GITHUB_REPOSITORY", ""), os.environ.get("GITHUB_RUN_ID", "")
+    code_url = f"https://github.com/{repo}/releases/tag/tut-{run_id}" if repo and run_id else ""
+    try:
+        post_linkedin(final, SPEC, code_url)
+    except Exception as e:
+        print("LinkedIn post failed (the video is still saved):", str(e)[:300])
