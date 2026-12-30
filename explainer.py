@@ -313,6 +313,23 @@ def linkedin_wanted():
     return 7 <= ist_hour <= 9          # auto: only the 8 AM run
 
 
+def linkedin_text(spec):
+    """the LinkedIn post: hook, the analogy (who is who), the steps, the takeaway, a question, hashtags"""
+    parts = [f"🧠 {spec['title']}", spec.get("hook_line", "")]
+    chars = [c for c in spec.get("characters", []) if c.get("role") and c.get("means")]
+    if chars:
+        parts.append(f"Think of it like {spec.get('place', 'a story').lower()}:\n" +
+                     "\n".join(f"🔹 {c['role'].title()} = {c['means']}" for c in chars[:3]))
+    steps = [s.get("bubble", "") for s in spec.get("steps", []) if s.get("bubble")]
+    if steps:
+        nums = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣"]
+        parts.append("How it works:\n" + "\n".join(f"{nums[i]} {b}" for i, b in enumerate(steps[:6])))
+    if spec.get("takeaway"): parts.append(f"💡 {spec['takeaway']}")
+    parts.append("👇 Which topic should I explain next? Tell me in the comments.")
+    body = "\n\n".join(x for x in parts if x) + "\n\n"
+    return (li_text(body) + " ".join("{hashtag|\\#|%s}" % t for t in ("tech", "systemdesign", "howitworks", "ai", "learning")))[:2990]
+
+
 def post_linkedin(video, spec):
     tok = os.environ.get("LINKEDIN_TOKEN", "").strip()
     if not tok:
@@ -347,9 +364,7 @@ def post_linkedin(video, spec):
             if status == "AVAILABLE": break
             if status == "PROCESSING_FAILED": raise RuntimeError("LinkedIn could not process the video")
             time.sleep(10)
-        text = (li_text(f"{spec.get('hook_line', spec['title'])}\n\n{spec.get('takeaway', '')}\n\n"
-                        f"More 'how it works' shorts every day on YouTube: {CHANNEL}\n\n")
-                + " ".join("{hashtag|\\#|%s}" % t for t in ("tech", "systemdesign", "ai", "dataanalytics", "learning")))
+        text = linkedin_text(spec)
         p = requests.post("https://api.linkedin.com/rest/posts", headers=h, timeout=60, json={
             "author": author, "commentary": text, "visibility": "PUBLIC",
             "distribution": {"feedDistribution": "MAIN_FEED", "targetEntities": [], "thirdPartyDistributionChannels": []},
@@ -414,4 +429,4 @@ if linkedin_wanted():
     try:
         post_linkedin(final, SPEC)
     except Exception as e:
-        print("LinkedIn post failed (YouTube is not affected):", str(e)[:300])
+        print("LinkedIn post failed (the video is still saved):", str(e)[:300])
