@@ -11,7 +11,7 @@ on:
       youtube:
         description: "Upload to YouTube?"
         required: false
-        default: "yes"
+        default: "no"
         type: choice
         options: ["yes", "no"]
       linkedin:
@@ -71,7 +71,7 @@ jobs:
           CF_TOKEN: ${{ secrets.CF_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           TOPIC: ${{ inputs.topic }}
-          YT_UPLOAD: ${{ inputs.youtube || 'yes' }}
+          YT_UPLOAD: ${{ inputs.youtube || 'no' }}
           YT_PRIVACY: ${{ inputs.yt_privacy || 'public' }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
