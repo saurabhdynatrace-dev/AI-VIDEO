@@ -11,6 +11,12 @@ on:
       youtube:
         description: "Upload to YouTube?"
         required: false
+        default: "no"
+        type: choice
+        options: ["yes", "no"]
+      linkedin:
+        description: "Post the video on LinkedIn?"
+        required: false
         default: "yes"
         type: choice
         options: ["yes", "no"]
@@ -62,11 +68,13 @@ jobs:
       - name: Make the tutorial
         env:
           SCRIPT: ${{ inputs.script }}
-          YT_UPLOAD: ${{ inputs.youtube || 'yes' }}
+          YT_UPLOAD: ${{ inputs.youtube || 'no' }}
           YT_PRIVACY: ${{ inputs.yt_privacy || 'public' }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           TECH_YT_REFRESH_TOKEN: ${{ secrets.TECH_YT_REFRESH_TOKEN }}
+          LINKEDIN_TOKEN: ${{ secrets.LINKEDIN_TOKEN }}
+          LINKEDIN_POST: ${{ inputs.linkedin || 'yes' }}
           GH_TOKEN: ${{ github.token }}
         run: python tutorial.py
 
